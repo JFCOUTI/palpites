@@ -566,7 +566,7 @@ html.grande .mode{gap:14px}
         <select id="btTam" style="width:100%;height:44px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);font-size:1rem;padding:0 8px">
           <option value="100">Últimos 100</option><option value="500" selected>Últimos 500</option><option value="1000">Últimos 1.000</option><option value="0">Base inteira (do último ao 1º concurso)</option></select></div>
       <div><label class="f" for="btJogos">Jogos por concurso</label>
-        <input id="btJogos" type="number" inputmode="numeric" min="1" max="50" value="20" style="width:100%;height:44px;text-align:center;font-size:1.1rem;font-weight:700;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink)"></div>
+        <input id="btJogos" type="number" inputmode="numeric" min="1" max="50" value="1" style="width:100%;height:44px;text-align:center;font-size:1.1rem;font-weight:700;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink)"></div>
       <div style="grid-column:1/-1"><button class="go" id="btRodar" type="button" style="margin-top:0;padding:12px;font-size:1rem">▶ Rodar teste</button></div>
     </div>
     <div class="hint" id="btProg"></div>
@@ -1472,7 +1472,7 @@ let btRodando = false, btParar = false;
 async function rodarBacktest(){
   if (btRodando){ btParar = true; return; }
   const g = state.game, cfg = GAMES[g], hist = HIST[g].ultimos, k = cfg.padrao;
-  const q = Math.max(1, Math.min(50, parseInt($("btJogos").value,10) || 20));
+  const q = Math.max(1, Math.min(50, parseInt($("btJogos").value,10) || 1));
   if (hist.length < 150){ $("btOut").innerHTML = `<div class="err">${cfg.nome} tem só ${hist.length} concursos na base. Pro teste retroativo precisa de pelo menos 150: toca em “🔄 Atualizar da CAIXA” (ou importa a planilha) e volta aqui.</div>`; return; }
   const pedido = parseInt($("btTam").value,10), nTeste = pedido ? Math.min(pedido, hist.length - 100) : hist.length - 1;
   const out = $("btOut"), prog = $("btProg");

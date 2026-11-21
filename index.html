@@ -274,6 +274,12 @@ html.grande .mode{gap:14px}
   .vol+.vol{margin-top:8mm;border-top:1px dashed #000;padding-top:6mm}
 }
 @page{margin:10mm}
+.g.sel{background:var(--accent);border-color:var(--accent);color:#fff}
+#bmGrid{max-width:520px}
+.bmJogo{border:1px solid var(--line);border-radius:14px;padding:12px;margin:12px 0;background:var(--bg)}
+.bmJogo h3{margin:0 0 6px;font-size:1.02rem}
+.bmItem{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap;border:1px solid var(--line);border-radius:12px;padding:8px 10px;margin-top:8px}
+.bmAviso{margin:10px 0;padding:8px 10px;border-radius:10px;border:1px dashed var(--line);font-size:.86rem}
 </style>
 </head>
 <body>
@@ -565,6 +571,27 @@ html.grande .mode{gap:14px}
     </div>
     <div class="hint" id="btProg"></div>
     <div id="btOut"></div>
+  </details>
+
+  <details class="card bt-card" id="bmCard">
+    <summary style="font-size:1.05rem;font-weight:700">🎯 Backtest do meu jogo (dezenas marcadas à mão)</summary>
+    <div class="hint" style="margin-top:8px">Marque as dezenas do jogo (por exemplo, o palpite de um amigo) e o app passa esse jogo por <b>todos os sorteios que já saíram</b> na loteria da aba escolhida: quantas vezes faria 3, 4, 5... pontos, quando teria premiado e como ficou perto de jogos sorteados ao acaso. Pode guardar vários jogos na lista e testar todos de uma vez.</div>
+    <div class="hint" id="bmInfo"></div>
+    <div class="grid" id="bmGrid"></div>
+    <div class="hint" id="bmCont" style="font-weight:600"></div>
+    <div class="btns" style="margin-top:8px">
+      <button class="b" id="bmAdd" type="button">➕ Guardar na lista</button>
+      <button class="b" id="bmLimpa" type="button">🧹 Limpar marcação</button>
+    </div>
+    <div id="bmLista"></div>
+    <div class="row" style="margin-top:12px;align-items:end">
+      <div style="grid-column:1/-1"><label class="f" for="bmPer">Período testado</label>
+        <select id="bmPer" style="width:100%;height:44px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);font-size:1rem;padding:0 8px">
+          <option value="0" selected>Base inteira (todos os concursos)</option><option value="1000">Últimos 1.000</option><option value="500">Últimos 500</option><option value="100">Últimos 100</option></select></div>
+      <div style="grid-column:1/-1"><button class="go" id="bmRodar" type="button" style="margin-top:0;padding:12px;font-size:1rem">▶ Rodar backtest do jogo</button></div>
+    </div>
+    <div class="hint" id="bmProg"></div>
+    <div id="bmOut"></div>
   </details>
 
   <div class="foot" id="aviso">Loteria é sorte pura: nenhum método aumenta a chance de ganhar — o “Equilibrado” só evita combinações pouco comuns. Jogue com moderação. +18.</div>
@@ -1670,6 +1697,7 @@ function montarExtras(){
 }
 function trocar(id){
   state.game = id; state.fix.clear(); state.exc.clear(); state.jogos = []; state.exJ = null; atualizarEsp(id);
+  try { bmRender(); } catch(e){}
   const c = GAMES[id];
   document.documentElement.dataset.game = id;
   document.querySelectorAll(".tab").forEach(t => t.setAttribute("aria-selected", t.dataset.g === id));
@@ -2584,6 +2612,154 @@ $("mSalvar").onclick = salvarManual;
 $("mFoto").onclick = () => $("mArq").click();
 $("mArq").onchange = e => { const f = e.target.files[0]; e.target.value = ""; if (f) lerFoto(f); };
 $("manCard").addEventListener("toggle", () => { if ($("manCard").open && !$("mCon").value) ajustarManual(); });
+
+/* ---------- backtest do jogo escolhido à mão ---------- */
+var bmSel = {}, bmLista = {}, bmRodando = false, bmUlt = [], bmUltG = "";
+function bmSet(){ return bmSel[state.game] || (bmSel[state.game] = new Set()); }
+function bmArr(){ return bmLista[state.game] || (bmLista[state.game] = []); }
+function bmOrd(S){ return [...S].sort((a, b) => a - b); }
+function bmBolas(n){ return `<div class="balls small">${n.map(v => `<span class="ball">${pad(v)}</span>`).join("")}</div>`; }
+function bmRender(){
+  const gr = $("bmGrid"); if (!gr) return;
+  const g = state.game, cfg = GAMES[g], S = bmSet();
+  if (bmUltG && bmUltG !== g && !bmRodando){ $("bmOut").innerHTML = ""; $("bmProg").textContent = ""; bmUlt = []; bmUltG = ""; }
+  gr.innerHTML = "";
+  for (let v = cfg.min; v <= cfg.max; v++){
+    const b = document.createElement("button"); b.type = "button"; b.className = "g" + (S.has(v) ? " sel" : ""); b.textContent = pad(v); b.dataset.v = v;
+    b.onclick = () => {
+      if (S.has(v)) S.delete(v);
+      else { if (S.size >= cfg.maxDez){ toast(`${cfg.nome} aceita no máximo ${cfg.maxDez} dezenas por jogo.`); return; } S.add(v); }
+      b.classList.toggle("sel", S.has(v)); bmAtualiza();
+    };
+    gr.appendChild(b);
+  }
+  $("bmInfo").innerHTML = `Loteria: <b>${xe(cfg.nome)}</b> (${xe(cfg.desc)}). Jogo de ${cfg.minDez === cfg.maxDez ? cfg.minDez : cfg.minDez + " a " + cfg.maxDez} dezenas.` + (cfg.extra ? ` ${xe(cfg.extraRot)} não entra no teste: só as dezenas.` : "");
+  bmAtualiza(); bmListaRender();
+}
+function bmAtualiza(){
+  const cfg = GAMES[state.game], n = bmSet().size, el = $("bmCont");
+  const ok = n >= cfg.minDez && n <= cfg.maxDez;
+  el.textContent = `Marcadas: ${n}` + (ok ? " ✓ pronto pra testar" : n < cfg.minDez ? ` (faltam ${cfg.minDez - n} pra completar o jogo)` : "");
+}
+function bmListaRender(){
+  const box = $("bmLista"); if (!box) return; box.innerHTML = "";
+  bmArr().forEach((n, i) => {
+    const d = document.createElement("div"); d.className = "bmItem";
+    d.innerHTML = `<div><b>Jogo ${i + 1}</b> · ${n.length} dezenas${bmBolas(n)}</div><div class="btns"><button class="b" data-a="ed" data-i="${i}" type="button">✎ Editar</button><button class="b" data-a="rm" data-i="${i}" type="button">✕ Tirar</button></div>`;
+    box.appendChild(d);
+  });
+}
+$("bmLista").addEventListener("click", e => {
+  const b = e.target.closest("button[data-a]"); if (!b) return;
+  const i = Number(b.dataset.i), L = bmArr();
+  if (b.dataset.a === "rm") L.splice(i, 1);
+  else { const S = bmSet(); S.clear(); (L[i] || []).forEach(v => S.add(v)); L.splice(i, 1); }
+  bmRender();
+});
+$("bmAdd").onclick = () => {
+  const cfg = GAMES[state.game], S = bmSet();
+  if (S.size < cfg.minDez || S.size > cfg.maxDez){ toast(`Marque de ${cfg.minDez} a ${cfg.maxDez} dezenas.`); return; }
+  const a = bmOrd(S), L = bmArr();
+  if (L.some(x => x.join(",") === a.join(","))){ toast("Esse jogo já está na lista."); return; }
+  if (L.length >= 20){ toast("A lista aceita até 20 jogos."); return; }
+  L.push(a); S.clear(); bmRender(); toast("Jogo guardado na lista.");
+};
+$("bmLimpa").onclick = () => { bmSet().clear(); bmRender(); };
+$("bmCard").addEventListener("toggle", () => { if ($("bmCard").open) bmRender(); });
+
+async function bmRodar(){
+  if (bmRodando) return;
+  const g = state.game, cfg = GAMES[g], out = $("bmOut"), prog = $("bmProg"), S = bmSet(), erro = m => { out.innerHTML = `<div class="err">${m}</div>`; prog.textContent = ""; };
+  const jogos = bmArr().map(a => a.slice());
+  if (S.size){
+    if (S.size < cfg.minDez || S.size > cfg.maxDez){ erro(`O jogo marcado no grid tem ${S.size} dezena(s), e ${xe(cfg.nome)} pede de ${cfg.minDez} a ${cfg.maxDez}. Complete a marcação ou toque em “Limpar marcação”.`); return; }
+    const a = bmOrd(S); if (!jogos.some(x => x.join(",") === a.join(","))) jogos.push(a);
+  }
+  if (!jogos.length){ erro("Marque as dezenas do jogo no grid (ou guarde jogos na lista) antes de rodar."); return; }
+  let hist = HIST[g].ultimos; const per = parseInt($("bmPer").value, 10);
+  if (per > 0 && hist.length > per) hist = hist.slice(hist.length - per);
+  if (hist.length < 50){ erro(`${xe(cfg.nome)} tem só ${hist.length} concursos na base. Toque em “🔄 Atualizar da CAIXA” (ou importe a planilha) e volte aqui.`); return; }
+  bmRodando = true; $("bmRodar").disabled = true; out.innerHTML = ""; prog.textContent = "Rodando…"; await pausa(20);
+  try {
+    const N = cfg.max - cfg.min + 1, S0 = cfg.sorteadas, minP = PREMIO_MIN[g], dupla = g === "duplasena";
+    const T = [];                                           // cada sorteio é uma tentativa (Dupla Sena tem dois por concurso)
+    hist.forEach(d => {
+      const add = (arr, rot) => { const m = new Uint8Array(cfg.max + 1); arr.forEach(v => { if (v >= 0 && v <= cfg.max) m[v] = 1; }); T.push({c:d.c, d:d.d, m, rot}); };
+      add(d.n, dupla ? "1º sorteio" : ""); if (dupla && d.n2 && d.n2.length) add(d.n2, "2º sorteio");
+    });
+    const nT = T.length, meio = Math.floor(nT / 2);
+    const avalia = j => { const h = new Int16Array(nT); for (let t = 0; t < nT; t++){ const m = T[t].m; let c = 0; for (let i = 0; i < j.length; i++) c += m[j[i]]; h[t] = c; } return h; };
+    const pool = []; for (let v = cfg.min; v <= cfg.max; v++) pool.push(v);
+    // jogos aleatórios de comparação (mesmo tamanho, mesmos sorteios)
+    const NR = 400, rand = {};                              // por tamanho: {tot:[], pre:[]}
+    const tams = [...new Set(jogos.map(j => j.length))];
+    for (const k of tams){
+      const tot = [], pre = [];
+      for (let r = 0; r < NR; r++){
+        const h = avalia(sorteioSimples(pool, k)); let soma = 0, p = 0;
+        for (let t = 0; t < nT; t++){ soma += h[t]; if (h[t] >= minP) p++; }
+        tot.push(soma / nT); pre.push(p);
+        if (r % 40 === 39){ prog.textContent = `Comparando com jogos aleatórios de ${k} dezenas… ${r + 1}/${NR}`; await pausa(0); }
+      }
+      rand[k] = {tot, pre};
+    }
+    const pc = x => (100 * x).toFixed(2).replace(".", ",") + "%", f2 = x => x.toFixed(4).replace(".", ","), f1 = x => x.toFixed(1).replace(".", ","); const fe = x => (x < 10 ? x.toFixed(2) : x.toFixed(1)).replace(".", ",");
+    bmUlt = jogos.map(j => j.slice()); bmUltG = g;
+    let html = `<div class="hint"><b>Backtest · ${xe(cfg.nome)}</b>: ${fmt(hist.length)} concursos (${xe(hist[0].d || "")} a ${xe(hist[hist.length - 1].d || "")}), ${fmt(nT)} sorteio(s) conferido(s) por jogo${dupla ? " (a Dupla Sena tem dois sorteios por concurso)" : ""}.</div>`;
+    jogos.forEach((j, idx) => {
+      const k = j.length, h = avalia(j);
+      const cont = new Array(S0 + 1).fill(0); let soma = 0, premios = 0, somaA = 0, somaB = 0, premA = 0, premB = 0, melhor = 0;
+      for (let t = 0; t < nT; t++){
+        const x = h[t]; cont[x]++; soma += x; if (x >= minP) { premios++; if (t < meio) premA++; else premB++; } if (x > melhor) melhor = x;
+        if (t < meio) somaA += x; else somaB += x;
+      }
+      const teoMed = k * S0 / N, pTeo = probAcertos(g, k, minP), media = soma / nT;
+      const varH = k * (S0 / N) * (1 - S0 / N) * (N - k) / (N - 1), z = (media - teoMed) / Math.sqrt(varH / nT);
+      const R = rand[k], melhoresMed = R.tot.filter(v => v < media).length + R.tot.filter(v => v === media).length / 2, pctMed = 100 * melhoresMed / NR;
+      const melhoresPre = R.pre.filter(v => v < premios).length + R.pre.filter(v => v === premios).length / 2, pctPre = 100 * melhoresPre / NR;
+      const preMin = Math.min(...R.pre), preMax = Math.max(...R.pre);
+      let linhas = "";
+      for (let a = 0; a <= S0; a++){
+        const pt = comb(S0, a) * comb(N - S0, k - a) / comb(N, k);
+        if (!cont[a] && pt * nT < 0.05) continue;
+        const dest = a >= minP ? ' style="font-weight:700"' : "";
+        linhas += `<tr${dest}><td>${a} acerto${a === 1 ? "" : "s"}${a >= minP ? " ★" : ""}</td><td>${fmt(cont[a])}</td><td>${pc(cont[a] / nT)}</td><td>${pc(pt)}</td><td>${fe(pt * nT)}</td></tr>`;
+      }
+      const tops = []; for (let t = nT - 1; t >= 0 && tops.length < 8; t--) if (melhor > 0 && h[t] === melhor) tops.push(t);
+      const lista = tops.map(t => `concurso ${T[t].c}${T[t].rot ? " (" + T[t].rot + ")" : ""}, ${xe(T[t].d || "s/d")}`).join(" · ");
+      const premTxt = faixaNome(g, minP) ? `${faixaNome(g, minP)} ou mais` : `${minP}+ acertos`;
+      const verd = Math.abs(z) < 3
+        ? "A média de acertos ficou dentro do que o acaso faz sozinho: esse jogo não foi nem melhor nem pior que qualquer outro."
+        : "A média saiu mais distante do esperado do que o acaso costuma dar, mas isso é o que acontece com qualquer conjunto de dezenas quando se olha o passado com lupa. Não quer dizer que o jogo seja melhor no próximo sorteio.";
+      html += `<div class="bmJogo"><h3>Jogo ${idx + 1} · ${k} dezenas</h3>${bmBolas(j)}
+        <table class="gtab"><tr><th>Acertos</th><th>Vezes</th><th>Real</th><th>Teoria (acaso)</th><th>Esperado (vezes)</th></tr>${linhas}</table>
+        <table class="gtab"><tr><th></th><th>Média de acertos</th><th>Premiou (${xe(premTxt)})</th></tr>
+          <tr><td>Período todo</td><td>${f2(media)}</td><td>${fmt(premios)} vez(es) · ${pc(premios / nT)}</td></tr>
+          <tr><td>1ª metade (mais antiga)</td><td>${f2(somaA / Math.max(1, meio))}</td><td>${fmt(premA)}</td></tr>
+          <tr><td>2ª metade (mais recente)</td><td>${f2(somaB / Math.max(1, nT - meio))}</td><td>${fmt(premB)}</td></tr>
+          <tr><td>Teoria (acaso puro)</td><td>${f2(teoMed)}</td><td>${pc(pTeo)} · ≈ ${f1(pTeo * nT)} vez(es)</td></tr></table>
+        <div class="bmAviso"><b>Contra ${NR} jogos aleatórios de ${k} dezenas</b> (mesmos sorteios): o teu jogo teve média de acertos melhor que ${f1(pctMed)}% deles e mais premiações que ${f1(pctPre)}% (os aleatórios premiaram de ${preMin} a ${preMax} vezes: essa é a variação que só a sorte explica).</div>
+        <div class="hint">${melhor > 0 ? `Melhor resultado: <b>${melhor} acerto${melhor === 1 ? "" : "s"}</b> em ${fmt(cont[melhor])} sorteio(s)${lista ? ` — mais recentes: ${lista}` : ""}.` : "Nunca acertou nenhuma dezena no período."}</div>
+        <div class="gverd">${verd}</div>
+        <div class="btns"><button class="b" data-a="vol" data-i="${idx}" type="button">🧾 Volante deste jogo (PDF)</button><button class="b" data-a="ap" data-i="${idx}" type="button">🎟 Guardar como aposta</button></div></div>`;
+    });
+    html += `<div class="bmAviso">⚠ <b>Passado não prevê futuro.</b> O backtest só conta o que já aconteceu. Se as dezenas foram escolhidas <i>depois</i> de olhar o histórico (ou porque “deram certo”), o resultado engana: é como atirar a flecha e depois pintar o alvo em volta. Cada sorteio novo parte do zero, e a chance do jogo é a mesma de qualquer outro com a mesma quantidade de dezenas.</div>`;
+    out.innerHTML = html; prog.textContent = "";
+  } catch(e){ erro("O backtest falhou: " + xe(e.message)); }
+  finally { bmRodando = false; $("bmRodar").disabled = false; }
+}
+$("bmRodar").onclick = bmRodar;
+$("bmOut").addEventListener("click", e => {
+  const b = e.target.closest("button[data-a]"); if (!b) return;
+  const i = Number(b.dataset.i), n = bmUlt[i], g = bmUltG; if (!n || !g) return;
+  const p = proximoDe(g);
+  if (b.dataset.a === "vol"){ abrirVol([{g, n:n.slice(), ex:null, alvo:p.c || 0, dataAlvo:p.d || "", estr:"Backtest manual"}]); return; }
+  if (!p.c){ toast("Ainda não sei o próximo concurso: use ➕ Adicionar aposta manual e informe o número."); return; }
+  if (APOSTAS.some(a => chaveAp(a.g, a.n, a.alvo) === chaveAp(g, n, p.c))){ toast("Essa aposta já está guardada."); return; }
+  APOSTAS.push({id:Date.now().toString(36) + Math.random().toString(36).slice(2,6), g, n:n.slice(), ex:null, alvo:p.c, dataAlvo:p.d || espData(g, p.c), esp:espDe(g, p.c), origem:"manual", estr:"Backtest manual (jogo escolhido à mão)", estrDet:"", criada:new Date().toISOString(), modo:"", res:null});
+  salvarApostas(); anunciarConferencia(conferirApostas()); toast(`Aposta guardada para o concurso ${p.c}.`);
+});
+try { bmRender(); } catch(e){}
 
 carregarBase(); carregarApostas();
 montarAbas(); atualizarAbas(); trocar("mega"); ajustarManual(); renderApostas(); anunciarConferencia(conferirApostas());

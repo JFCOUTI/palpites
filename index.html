@@ -311,7 +311,7 @@ html.grande .mode{gap:14px}
         <label class="f" for="qtd">Quantos jogos?</label>
         <div class="stepper">
           <button type="button" id="qtdMenos" aria-label="Menos jogos">−</button>
-          <input id="qtd" type="number" inputmode="numeric" min="1" max="100" value="5">
+          <input id="qtd" type="number" inputmode="numeric" min="1" max="100" value="1">
           <button type="button" id="qtdMais" aria-label="Mais jogos">+</button>
         </div>
       </div>
@@ -521,7 +521,7 @@ html.grande .mode{gap:14px}
 
   <details class="card" id="apCard">
     <summary style="font-size:1.05rem;font-weight:700">🎟 Minhas apostas efetivadas <span id="apCont"></span></summary>
-    <div class="hint" style="margin-top:8px">Marque “Aposta efetivada” nos jogos que você realmente fez na lotérica. Elas ficam guardadas neste aparelho. Quando a base de resultados ganhar o concurso da aposta (Atualizar da CAIXA ou Importar planilha), o app confere sozinho e libera o relatório em .xlsx e PDF. O mês de sorte, o time e os trevos não entram na conferência.</div>
+    <div class="hint" style="margin-top:8px">Marque “Salvar aposta” nos jogos que você realmente fez na lotérica. Elas ficam guardadas neste aparelho. Quando a base de resultados ganhar o concurso da aposta (Atualizar da CAIXA ou Importar planilha), o app confere sozinho e libera o relatório em .xlsx e PDF. O mês de sorte, o time e os trevos não entram na conferência.</div>
     <div class="note" id="apBanner" hidden></div>
     <details class="manual" id="manCard">
       <summary>➕ Adicionar aposta manual (digitar ou ler da foto)</summary>
@@ -1557,7 +1557,7 @@ function mostrar(relaxados, pedidos){
     const lb = document.createElement("label"); lb.className = "efet";
     const ck = document.createElement("input"); ck.type = "checkbox"; ck.dataset.i = i; ck.checked = apostaExiste(i);
     ck.onchange = () => { if (!alternarAposta(i, ck.checked)) ck.checked = !ck.checked; };
-    lb.appendChild(ck); lb.appendChild(document.createTextNode("Aposta efetivada")); d.appendChild(lb);
+    lb.appendChild(ck); lb.appendChild(document.createTextNode("Salvar aposta")); d.appendChild(lb);
     lista.appendChild(d);
   });
   $("resTitulo").textContent = `${cfg.nome} — ${state.jogos.length} ${state.jogos.length === 1 ? "jogo" : "jogos"} de ${state.k} dezenas`;
@@ -2218,7 +2218,7 @@ function alternarAposta(i, marcar){
       const px = proximoDe(g), ex = state.exJ && state.exJ[i] ? {rot:state.exJ[i].rot, txt:state.exJ[i].txt} : null;
       APOSTAS.push({id:Date.now().toString(36) + Math.random().toString(36).slice(2,6), g, n, ex, alvo, dataAlvo:(espDe(g, alvo) ? espData(g, alvo) : (px.c === alvo ? px.d : "")), esp:espDe(g, alvo), origem:"app", estr:state.estr || "", estrDet:String(state.notaModo || "").slice(0, 900), criada:new Date().toISOString(), modo:String(state.notaModo || "").split(".")[0].slice(0,70), res:null});
     }
-    toast("Aposta efetivada e guardada!");
+    toast("Aposta salva e guardada!");
   } else if (idx >= 0){ APOSTAS.splice(idx, 1); toast("Aposta removida."); }
   salvarApostas(); anunciarConferencia(conferirApostas());
   return true;

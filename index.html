@@ -280,6 +280,11 @@ html.grande .mode{gap:14px}
 .bmJogo h3{margin:0 0 6px;font-size:1.02rem}
 .bmItem{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap;border:1px solid var(--line);border-radius:12px;padding:8px 10px;margin-top:8px}
 .bmAviso{margin:10px 0;padding:8px 10px;border-radius:10px;border:1px dashed var(--line);font-size:.86rem}
+input[data-data].bad{border-color:#e5484d !important;box-shadow:0 0 0 1px #e5484d}
+.dtw{display:inline-flex;gap:6px;align-items:stretch;max-width:100%}
+.dtbtn{position:relative;display:inline-flex;align-items:center;justify-content:center;width:44px;min-height:40px;border:1px solid var(--line);border-radius:10px;background:var(--card);cursor:pointer;font-size:1.15rem;flex:0 0 44px;overflow:hidden}
+.dtbtn:active{background:var(--soft)}
+.dtbtn input.dtpick,.manual .dtbtn input.dtpick{position:absolute;inset:0;width:100%;height:100%;opacity:0;padding:0;border:0;cursor:pointer;font-size:16px}
 </style>
 </head>
 <body>
@@ -528,7 +533,7 @@ html.grande .mode{gap:14px}
       <div class="mrow">
         <label>Loteria <select id="mLot"></select></label>
         <label>Concurso nº <input id="mCon" type="number" inputmode="numeric" min="1"></label>
-        <label>Data (opcional) <input id="mDat" placeholder="dd/mm/aaaa" maxlength="10"></label>
+        <label>Data (opcional) <span class="dtw"><input id="mDat" data-data="1" inputmode="numeric" autocomplete="off" placeholder="dd/mm/aaaa" maxlength="10"><span class="dtbtn" title="Escolher a data no calendário">📅<input type="date" class="dtpick" data-alvo="mDat" min="2000-01-01" max="2100-12-31" tabindex="-1" aria-label="Escolher a data no calendário"></span></span></label>
       </div>
       <div class="mrow" id="mEx" hidden>
         <label id="mExMesL">Mês de Sorte <select id="mMes"><option value="">—</option></select></label>
@@ -2491,7 +2496,7 @@ function atualizarEsp(g){
     h += `<div class="btns"><button class="b" id="espUsar" type="button"${on ? ' style="border-color:var(--accent);background:var(--soft)"' : ""}>${on ? "✅ Apostando no concurso " + e.c + " (toque pra voltar ao concurso normal)" : "⭐ Apostar neste concurso especial"}</button></div>`;
   } else {
     h = `⭐ <b>${xe(e.nome)}</b> — Data a ser definida pela CAIXA.<div class="hint">Quando a CAIXA divulgar, preencha o número do concurso e a data para poder marcar apostas nele:</div>
-      <div class="btns"><input id="espQc" type="number" inputmode="numeric" min="1" placeholder="nº do concurso"><input id="espQd" placeholder="dd/mm/aaaa"><button class="b" id="espQs" type="button">Salvar</button></div>`;
+      <div class="btns"><input id="espQc" type="number" inputmode="numeric" min="1" placeholder="nº do concurso"><span class="dtw"><input id="espQd" data-data="1" inputmode="numeric" autocomplete="off" placeholder="dd/mm/aaaa" maxlength="10"><span class="dtbtn" title="Escolher a data no calendário">📅<input type="date" class="dtpick" data-alvo="espQd" min="2000-01-01" max="2100-12-31" tabindex="-1" aria-label="Escolher a data no calendário"></span></span><button class="b" id="espQs" type="button">Salvar</button></div>`;
   }
   if (g === "mega"){
     const v = HIST.mega.ultimos.filter(x => /^31\/12\/\d{4}$/.test(x.d) && +x.d.slice(6) >= 2009).reverse();
@@ -2511,6 +2516,7 @@ function atualizarEsp(g){
   if ($("espQs")) $("espQs").onclick = () => {
     const c = parseInt($("espQc").value, 10), d = $("espQd").value.trim();
     if (!(c > 0)){ toast("Informe o número do concurso."); return; }
+    if (d && !dataValida(d)){ $("espQd").classList.add("bad"); toast(MSG_DATA); return; }
     ESPECIAIS.quina.c = c; ESPECIAIS.quina.data = d; try { localStorage.setItem(ESP_Q_KEY, JSON.stringify({c, d})); } catch(er){}
     atualizarEsp(g); toast("Quina de São João salva.");
   };
@@ -2573,6 +2579,7 @@ function salvarManual(){
   const ruins = L.filter(a => a.erros.length).length;
   if (ruins){ toast(`${ruins} aposta(s) com problema: corrija antes de salvar.`); return; }
   const ex = exManual(g), data = $("mDat").value.trim(); let novas = 0, dup = 0;
+  if (data && !dataValida(data)){ $("mDat").classList.add("bad"); toast(MSG_DATA); return; }
   L.forEach(a => {
     if (APOSTAS.some(x => chaveAp(x.g, x.n, x.alvo) === chaveAp(g, a.n, alvo))){ dup++; return; }
     APOSTAS.push({id:Date.now().toString(36) + Math.random().toString(36).slice(2,6), g, n:a.n, ex, alvo, dataAlvo:data || espData(g, alvo), esp:espDe(g, alvo), origem, estr:origem === "foto" ? "Foto (lida do bilhete)" : "Manual (digitada)", criada:new Date().toISOString(), modo:"", res:null}); novas++;
@@ -2765,6 +2772,36 @@ async function bmRodar(){
   finally { bmRodando = false; $("bmRodar").disabled = false; }
 }
 $("bmRodar").onclick = bmRodar;
+
+/* ---------- campos de data: só aceitam dd/mm/aaaa de verdade ---------- */
+var MSG_DATA = "Data inválida: use dia/mês/ano, por exemplo 22/11/2026.";
+function dataMasc(v){ const d = String(v).replace(/\D/g, "").slice(0, 8); return d.length > 4 ? d.slice(0, 2) + "/" + d.slice(2, 4) + "/" + d.slice(4) : d.length > 2 ? d.slice(0, 2) + "/" + d.slice(2) : d; }
+function dataValida(t){
+  const m = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(String(t).trim()); if (!m) return false;
+  const d = +m[1], mo = +m[2], a = +m[3];
+  return a >= 2000 && a <= 2100 && mo >= 1 && mo <= 12 && d >= 1 && d <= new Date(a, mo, 0).getDate();
+}
+document.addEventListener("input", e => {
+  const el = e.target; if (!el || !el.matches || !el.matches("input[data-data]")) return;
+  const v = dataMasc(el.value); if (v !== el.value) el.value = v; el.classList.remove("bad");
+});
+document.addEventListener("click", e => {                 // abre o calendário já na data digitada (se for válida)
+  const pk = e.target; if (!pk || !pk.matches || !pk.matches("input.dtpick")) return;
+  const tx = document.getElementById(pk.dataset.alvo), m = tx && /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(tx.value.trim());
+  pk.value = m && dataValida(tx.value) ? `${m[3]}-${m[2]}-${m[1]}` : "";
+  try { if (pk.showPicker) pk.showPicker(); } catch(er){}
+});
+document.addEventListener("change", e => {                // data escolhida no calendário → preenche o campo
+  const pk = e.target; if (!pk || !pk.matches || !pk.matches("input.dtpick")) return;
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(pk.value), tx = document.getElementById(pk.dataset.alvo); if (!m || !tx) return;
+  tx.value = `${m[3]}/${m[2]}/${m[1]}`; tx.classList.remove("bad");
+  tx.dispatchEvent(new Event("input", {bubbles:true}));
+});
+document.addEventListener("focusout", e => {
+  const el = e.target; if (!el || !el.matches || !el.matches("input[data-data]")) return;
+  const v = el.value.trim(), ruim = v !== "" && !dataValida(v);
+  el.classList.toggle("bad", ruim); if (ruim) toast(MSG_DATA);
+});
 $("bmOut").addEventListener("click", e => {
   const b = e.target.closest("button[data-a]"); if (!b) return;
   const i = Number(b.dataset.i), n = bmUlt[i], g = bmUltG; if (!n || !g) return;

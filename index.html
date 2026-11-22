@@ -1535,7 +1535,9 @@ async function rodarBacktest(){
 function mostrar(relaxados, pedidos){
   const g = state.game, cfg = GAMES[g], lista = $("lista");
   lista.innerHTML = "";
-  const px = proximoDe(g); $("alvoInp").value = px.c || ""; $("alvoDat").textContent = px.c ? (px.d ? "em " + px.d : "") : "informe o número do concurso";
+  const px = proximoDe(g), es = (state.espSel === g && ESPECIAIS[g] && ESPECIAIS[g].c) ? ESPECIAIS[g] : null;
+  $("alvoInp").value = es ? es.c : (px.c || "");
+  $("alvoDat").textContent = es ? "em " + (es.data || "data a definir") + (es.hora ? " às " + es.hora : "") : (px.c ? (px.d ? "em " + px.d : "") : "informe o número do concurso");
   state.jogos.forEach((jogo,i) => {
     const d = document.createElement("div"); d.className = "jogo";
     const top = document.createElement("div"); top.className = "jogo-top";
@@ -1696,7 +1698,7 @@ function montarExtras(){
   }
 }
 function trocar(id){
-  state.game = id; state.fix.clear(); state.exc.clear(); state.jogos = []; state.exJ = null; atualizarEsp(id);
+  state.game = id; state.fix.clear(); state.exc.clear(); state.jogos = []; state.exJ = null; state.espSel = null; atualizarEsp(id);
   try { bmRender(); } catch(e){}
   const c = GAMES[id];
   document.documentElement.dataset.game = id;
@@ -2376,7 +2378,11 @@ function gerarRelXlsx(){
     {nome:"xl/styles.xml", texto:styles}, {nome:"xl/worksheets/sheet1.xml", texto:sheet1}, {nome:"xl/worksheets/sheet2.xml", texto:sheet2}
   ]);
 }
-$("alvoInp").addEventListener("input", refazerChecks);
+$("alvoInp").addEventListener("input", () => {
+  const e = ESPECIAIS[state.game];
+  if (state.espSel && !(e && e.c === parseInt($("alvoInp").value, 10))){ state.espSel = null; $("alvoDat").textContent = ""; atualizarEsp(state.game); }
+  refazerChecks();
+});
 
 /* ---------- estratégia: nome curto e placar ---------- */
 function estrNome(modo, mixOn, nota){
@@ -2481,7 +2487,8 @@ function atualizarEsp(g){
     h = `⭐ <b>${xe(e.nome)}</b> — concurso <b>${e.c}</b>, sorteio em <b>${xe(e.data || "data a ser definida pela CAIXA")}</b>${e.hora ? " às <b>" + e.hora + "</b>" : ""}.`;
     if (e.obs) h += `<div class="hint">${xe(e.obs)}</div>`;
     h += `<div class="hint">Atenção: no especial muita gente joga, então é mais provável dividir o prêmio. O modo “Anti-multidão” ajuda a fugir dos números populares (não muda a chance de acertar).</div>`;
-    h += `<div class="btns"><button class="b" id="espUsar" type="button">⭐ Apostar neste concurso especial</button></div>`;
+    const on = state.espSel === g;
+    h += `<div class="btns"><button class="b" id="espUsar" type="button"${on ? ' style="border-color:var(--accent);background:var(--soft)"' : ""}>${on ? "✅ Apostando no concurso " + e.c + " (toque pra voltar ao concurso normal)" : "⭐ Apostar neste concurso especial"}</button></div>`;
   } else {
     h = `⭐ <b>${xe(e.nome)}</b> — Data a ser definida pela CAIXA.<div class="hint">Quando a CAIXA divulgar, preencha o número do concurso e a data para poder marcar apostas nele:</div>
       <div class="btns"><input id="espQc" type="number" inputmode="numeric" min="1" placeholder="nº do concurso"><input id="espQd" placeholder="dd/mm/aaaa"><button class="b" id="espQs" type="button">Salvar</button></div>`;
@@ -2491,7 +2498,16 @@ function atualizarEsp(g){
     if (v.length) h += `<details><summary>Histórico da Mega da Virada na base (${v.length})</summary>${v.map(x => `<div class="hl">${x.d} · concurso ${x.c}: ${x.n.map(pad).join(" ")}</div>`).join("")}<div class="hint">Só para consulta e brincadeira: sorteio passado não influencia o próximo.</div></details>`;
   }
   box.innerHTML = h;
-  if ($("espUsar")) $("espUsar").onclick = () => { $("alvoInp").value = e.c; $("alvoDat").textContent = "em " + e.data + (e.hora ? " às " + e.hora : ""); refazerChecks(); toast("Concurso especial selecionado."); };
+  if ($("espUsar")) $("espUsar").onclick = () => {
+    if (state.espSel === g){
+      state.espSel = null; const px = proximoDe(g); $("alvoInp").value = px.c || ""; $("alvoDat").textContent = px.c ? (px.d ? "em " + px.d : "") : "informe o número do concurso";
+      toast("Voltou pro próximo concurso normal.");
+    } else {
+      state.espSel = g; $("alvoInp").value = e.c; $("alvoDat").textContent = "em " + (e.data || "data a definir") + (e.hora ? " às " + e.hora : "");
+      toast(`Concurso especial ${e.c} selecionado: os próximos jogos e apostas vão pra ele.`);
+    }
+    refazerChecks(); atualizarEsp(g);
+  };
   if ($("espQs")) $("espQs").onclick = () => {
     const c = parseInt($("espQc").value, 10), d = $("espQd").value.trim();
     if (!(c > 0)){ toast("Informe o número do concurso."); return; }

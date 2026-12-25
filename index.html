@@ -75,6 +75,14 @@ label.f{display:block;font-weight:600;font-size:.92rem;margin-bottom:6px}
 .janHost input{width:92px;height:36px;text-align:center;font-size:1rem;font-weight:700;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink)}
 .janHost .jm{color:var(--muted);font-size:.83rem;margin-top:6px}
 .janHost .jr .jm{margin:0}
+.cqIn{width:100%;height:44px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);font-size:1rem;padding:0 12px}
+.cqNum{width:100px;height:40px;text-align:center;font-size:1rem;font-weight:700;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink)}
+.cqw .b.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.cqT{width:100%;border-collapse:collapse;font-size:.88rem;margin:8px 0}
+.cqT th,.cqT td{border:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
+.cqT th{background:var(--bg)}
+.cqT td.z{color:#8a2218;font-weight:600}
+.cqT td.nn{white-space:nowrap}
 .perN{width:100%;height:40px;margin-top:6px;text-align:center;font-size:1rem;font-weight:700;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink)}
 .modes{display:grid;gap:8px;margin-top:6px}
 .mode{display:flex;gap:10px;align-items:flex-start;border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;cursor:pointer}
@@ -615,6 +623,20 @@ input[data-data].bad{border-color:#e5484d !important;box-shadow:0 0 0 1px #e5484
     </div>
     <div class="hint" id="bmProg"></div>
     <div id="bmOut"></div>
+  </details>
+
+  <details class="card bt-card" id="cqCard">
+    <summary style="font-size:1.05rem;font-weight:700">🔎 Consultas no histórico (quantas vezes saiu, quando saiu)</summary>
+    <div class="hint" style="margin-top:8px">Pergunta pro histórico da loteria da aba escolhida. Por exemplo: “quantas dezenas entre 40 e 50 saíram nos últimos 20 concursos?”, “quantas vezes saíram as dezenas 10, 15 e 45 nos últimos 30?” ou “quando foi a última vez que a 02 saiu?”. Digita uma faixa (<b>40-50</b>), uma lista (<b>10 15 45</b>) ou mistura as duas (<b>1-5 20 33</b>).</div>
+    <div class="hint" id="cqInfo"></div>
+    <label class="f" for="cqDez" style="margin-top:10px">Dezenas</label>
+    <input id="cqDez" class="cqIn" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="ex.: 40-50">
+    <div class="btns" id="cqChips" style="margin-top:8px"></div>
+    <label class="f" for="cqN" style="margin-top:12px">Quantos concursos olhar?</label>
+    <div class="btns cqw" id="cqNb"><button type="button" class="b" data-cqn="10">10</button><button type="button" class="b" data-cqn="20">20</button><button type="button" class="b" data-cqn="30">30</button><button type="button" class="b" data-cqn="50">50</button><button type="button" class="b" data-cqn="100">100</button><button type="button" class="b" data-cqn="200">200</button><button type="button" class="b" data-cqn="0">Tudo</button>
+      <input id="cqN" class="cqNum" type="number" inputmode="numeric" min="1" max="99999" value="20" aria-label="Número de concursos"></div>
+    <button class="go" id="cqRodar" type="button" style="margin-top:12px;padding:12px;font-size:1rem">🔎 Consultar</button>
+    <div id="cqOut"></div>
   </details>
 
   <div class="foot" id="aviso">Loteria é sorte pura: nenhum método aumenta a chance de ganhar — o “Equilibrado” só evita combinações pouco comuns. Jogue com moderação. +18.</div>
@@ -1776,6 +1798,7 @@ function montarExtras(){
 function trocar(id){
   state.game = id; state.fix.clear(); state.exc.clear(); state.jogos = []; state.exJ = null; state.espSel = null; atualizarEsp(id);
   try { bmRender(); } catch(e){}
+  try { cqRender(); } catch(e){}
   const c = GAMES[id];
   document.documentElement.dataset.game = id;
   document.querySelectorAll(".tab").forEach(t => t.setAttribute("aria-selected", t.dataset.g === id));
@@ -2886,7 +2909,113 @@ $("bmOut").addEventListener("click", e => {
   APOSTAS.push({id:Date.now().toString(36) + Math.random().toString(36).slice(2,6), g, n:n.slice(), ex:null, alvo:p.c, dataAlvo:p.d || espData(g, p.c), esp:espDe(g, p.c), origem:"manual", estr:"Backtest manual (jogo escolhido à mão)", estrDet:"", criada:new Date().toISOString(), modo:"", res:null});
   salvarApostas(); anunciarConferencia(conferirApostas()); toast(`Aposta guardada para o concurso ${p.c}.`);
 });
+/* ---------- Consultas no histórico: grupos de dezenas, quantas vezes saiu, última vez ---------- */
+function cqParse(txt, cfg){
+  const t = String(txt).toLowerCase().replace(/\s+(até|ate|a)\s+/g, "-").replace(/\s*[-–—]\s*/g, "-").replace(/\s+e\s+/g, " ");
+  const set = new Set(), bad = [];
+  t.split(/[,;\s]+/).filter(Boolean).forEach(tok => {
+    let m;
+    if ((m = /^(\d+)-(\d+)$/.exec(tok))){
+      let lo = +m[1], hi = +m[2]; if (lo > hi){ const x = lo; lo = hi; hi = x; }
+      if (lo < cfg.min || hi > cfg.max){ bad.push(tok); return; }
+      for (let v = lo; v <= hi; v++) set.add(v);
+    } else if (/^\d+$/.test(tok)){
+      const v = +tok; if (v < cfg.min || v > cfg.max) bad.push(tok); else set.add(v);
+    } else bad.push(tok);
+  });
+  return {lista:[...set].sort((a, b) => a - b), bad};
+}
+const cqPct = x => (x * 100).toFixed(1).replace(".", ",") + "%", cqNum = x => (Math.round(x * 100) / 100).toString().replace(".", ",");
+function cqMarcaN(){ const v = parseInt($("cqN").value, 10); document.querySelectorAll("#cqNb button[data-cqn]").forEach(b => b.classList.toggle("on", +b.dataset.cqn === v)); }
+function cqRender(){
+  const g = state.game, cfg = GAMES[g], hh = HIST[g].ultimos, len = hh.length, min = cfg.min, max = cfg.max, r = max - min;
+  const a = min + Math.round(r * .66), b = Math.min(max, a + 10);
+  $("cqDez").placeholder = "ex.: " + pad(a) + "-" + pad(b) + "   ou   " + [min + Math.round(r * .16), min + Math.round(r * .25), min + Math.round(r * .75)].map(pad).join(" ");
+  $("cqInfo").textContent = len ? `Base ${cfg.nome}: ${len.toLocaleString("pt-BR")} concursos (do ${hh[0].c} ao ${hh[len - 1].c}). Dezenas válidas: ${pad(min)} a ${pad(max)}.`
+    : `${cfg.nome} ainda não tem resultados na base: toca em “🔄 Atualizar da CAIXA” (ou importa a planilha) pra poder consultar.`;
+  let h = ""; for (let lo = min; lo <= max; lo += 10){ const hi = Math.min(max, lo + 9); h += `<button type="button" class="b" data-cqx="${lo}-${hi}">${pad(lo)}–${pad(hi)}</button>`; }
+  h += '<button type="button" class="b" data-cqx="pares">Pares</button><button type="button" class="b" data-cqx="impares">Ímpares</button><button type="button" class="b" data-cqx="todas">Todas</button>';
+  $("cqChips").innerHTML = h; $("cqOut").innerHTML = ""; cqMarcaN();
+}
+function cqConsultar(){
+  const g = state.game, cfg = GAMES[g], hh = HIST[g].ultimos, len = hh.length, out = $("cqOut");
+  const err = m => { out.innerHTML = '<div class="err">' + m + '</div>'; };
+  if (!len){ err(`${xe(cfg.nome)} ainda não tem resultados na base. Toca em “🔄 Atualizar da CAIXA” (ou importa a planilha) e volta aqui.`); return; }
+  const txt = $("cqDez").value;
+  if (!txt.trim()){ err("Digita as dezenas que queres consultar (uma faixa como 40-50, uma lista como 10 15 45) ou toca num dos atalhos."); return; }
+  const {lista, bad} = cqParse(txt, cfg);
+  if (bad.length){ err(`Não entendi, ou está fora de ${pad(cfg.min)} a ${pad(cfg.max)}: <b>${xe(bad.slice(0, 6).join(", "))}</b>. Usa números separados por espaço e faixas com hífen (40-50).`); return; }
+  if (!lista.length){ err("Nenhuma dezena válida no campo."); return; }
+  const n = parseInt($("cqN").value, 10);
+  if (!(n >= 1)){ err("Em “Quantos concursos olhar?”, digita 1 ou mais (ou toca em Tudo)."); return; }
+  const usado = Math.min(n, len), jan = hh.slice(len - usado), dupla = g === "duplasena";
+  const G = new Set(lista), size = lista.length, S = cfg.sorteadas, N = cfg.max - cfg.min + 1, maxH = Math.min(S, size);
+  const cnt = {}; lista.forEach(v => { cnt[v] = 0; });
+  const dist = new Array(maxH + 1).fill(0), linhas = [];
+  let trials = 0, total = 0;
+  jan.forEach(d => {
+    const ss = [d.n]; if (dupla && d.n2 && d.n2.length) ss.push(d.n2);
+    const partes = [];
+    ss.forEach((arr, k) => {
+      const ach = arr.filter(v => G.has(v)); trials++; total += ach.length; dist[ach.length]++; ach.forEach(v => { cnt[v]++; });
+      partes.push((ss.length > 1 ? (k + 1) + "º: " : "") + (ach.length ? ach.map(pad).join(" ") : "—"));
+    });
+    linhas.push({c:d.c, d:d.d, t:partes.join(" | ")});
+  });
+  const ult = {}; lista.forEach(v => { ult[v] = -1; });
+  let falta = size;
+  for (let i = len - 1; i >= 0 && falta > 0; i--){
+    const d = hh[i];
+    for (const v of lista){ if (ult[v] < 0 && (d.n.includes(v) || (dupla && d.n2 && d.n2.includes(v)))){ ult[v] = i; falta--; } }
+  }
+  const esp1 = S * size / N, expTot = esp1 * trials, med = total / trials;
+  const nome = v => pad(v);
+  const linhaDez = v => {
+    const i = ult[v], c = cnt[v];
+    let quando;
+    if (i < 0) quando = "nunca saiu na base";
+    else { const sk = len - 1 - i; quando = `concurso <b>${hh[i].c}</b> (${xe(hh[i].d)})<br><span class="peq">${sk === 0 ? "saiu no último concurso da base" : "há " + sk.toLocaleString("pt-BR") + " concurso" + (sk > 1 ? "s" : "") + " sem sair"}</span>`; }
+    return `<tr><td class="nn"><b>${nome(v)}</b></td><td${c === 0 ? ' class="z"' : ""}>${c} de ${trials}<br><span class="peq">${cqPct(c / trials)}</span></td><td>${quando}</td></tr>`;
+  };
+  const tDez = `<table class="cqT"><thead><tr><th>Dezena</th><th>Vezes na janela</th><th>Última vez que saiu (em toda a base)</th></tr></thead><tbody>${lista.map(linhaDez).join("")}</tbody></table>`;
+  let tDist = `<table class="cqT"><thead><tr><th>Dezenas do grupo no sorteio</th><th>Sorteios</th><th>%</th><th>Pelo acaso</th></tr></thead><tbody>`;
+  for (let h = 0; h <= maxH; h++){
+    const pe = comb(size, h) * comb(N - size, S - h) / comb(N, S);
+    tDist += `<tr><td>${h}</td><td>${dist[h]}</td><td>${cqPct(dist[h] / trials)}</td><td>${cqPct(pe)}</td></tr>`;
+  }
+  tDist += "</tbody></table>";
+  const mostra = lista.length <= 24 ? lista.map(pad).join(" ") : lista.slice(0, 24).map(pad).join(" ") + " … (+" + (lista.length - 24) + ")";
+  const juntas = (size >= 2 && size <= S) ? ` As ${size} dezenas saíram <b>juntas</b> no mesmo sorteio ${dist[size]} vez${dist[size] === 1 ? "" : "es"}.` : "";
+  const lim = linhas.slice(-60).reverse();
+  out.innerHTML = `
+    <div class="note" style="margin:10px 0">${xe(cfg.nome)} · grupo de <b>${size}</b> dezena${size > 1 ? "s" : ""} (${mostra}) · <b>${usado.toLocaleString("pt-BR")}</b> concurso${usado > 1 ? "s" : ""} (do ${jan[0].c} ao ${jan[jan.length - 1].c})${dupla ? ` = ${trials} sorteios (cada concurso tem dois)` : ""}${n > len ? `. Pediste ${n.toLocaleString("pt-BR")}, mas a base só tem ${len.toLocaleString("pt-BR")}` : ""}.</div>
+    <div class="veredito">Do grupo saíram <b>${total}</b> dezena${total === 1 ? "" : "s"} ao todo, uma média de <b>${cqNum(med)}</b> por sorteio. Pelo acaso se esperaria cerca de <b>${cqNum(expTot)}</b> (${cqNum(esp1)} por sorteio).${juntas}</div>
+    <details${size <= 12 ? " open" : ""}><summary style="font-weight:700;margin-top:10px;cursor:pointer">Dezena por dezena</summary>${tDez}</details>
+    <details open><summary style="font-weight:700;margin-top:10px;cursor:pointer">Quantas do grupo saem por sorteio</summary>${tDist}</details>
+    <details><summary style="font-weight:700;margin-top:10px;cursor:pointer">Concurso a concurso (${lim.length} mais recentes)</summary><div class="note">${lim.map(l => `<b>${l.c}</b> (${xe(l.d)}): ${l.t}`).join("<br>")}</div></details>
+    <div class="note">Isto só descreve o passado: cada sorteio novo parte do zero. Uma dezena que está há muito tempo sem sair não está “atrasada” e não fica mais perto de sair, e uma que saiu muito também não. A coluna “Pelo acaso” mostra o quanto a sorte sozinha já faz esses números variarem.</div>`;
+}
+$("cqRodar").onclick = cqConsultar;
+["cqDez", "cqN"].forEach(id => $(id).addEventListener("keydown", e => { if (e.key === "Enter"){ e.preventDefault(); cqConsultar(); } }));
+$("cqN").addEventListener("input", cqMarcaN);
+$("cqNb").addEventListener("click", e => {
+  const b = e.target.closest("button[data-cqn]"); if (!b) return;
+  const v = +b.dataset.cqn; $("cqN").value = v > 0 ? v : Math.max(1, HIST[state.game].ultimos.length); cqMarcaN();
+  if ($("cqDez").value.trim()) cqConsultar();
+});
+$("cqChips").addEventListener("click", e => {
+  const b = e.target.closest("button[data-cqx]"); if (!b) return;
+  const cfg = GAMES[state.game], k = b.dataset.cqx, todas = []; for (let v = cfg.min; v <= cfg.max; v++) todas.push(v);
+  let txt;
+  if (k === "pares") txt = todas.filter(v => v % 2 === 0).map(pad).join(" ");
+  else if (k === "impares") txt = todas.filter(v => v % 2 === 1).map(pad).join(" ");
+  else if (k === "todas") txt = pad(cfg.min) + "-" + pad(cfg.max);
+  else { const [lo, hi] = k.split("-").map(Number); txt = pad(lo) + "-" + pad(hi); }
+  $("cqDez").value = txt; cqConsultar();
+});
+$("cqCard").addEventListener("toggle", () => { if ($("cqCard").open && !$("cqOut").innerHTML) cqRender(); });
 try { bmRender(); } catch(e){}
+try { cqRender(); } catch(e){}
 
 carregarBase(); carregarApostas();
 montarAbas(); atualizarAbas(); trocar("mega"); ajustarManual(); renderApostas(); anunciarConferencia(conferirApostas());

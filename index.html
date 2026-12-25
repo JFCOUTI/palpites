@@ -65,6 +65,17 @@ label.f{display:block;font-weight:600;font-size:.92rem;margin-bottom:6px}
 .stepper button{width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-size:1.4rem;cursor:pointer}
 .stepper input{width:80px;height:44px;text-align:center;font-size:1.15rem;font-weight:700;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink)}
 .hint{color:var(--muted);font-size:.83rem;margin-top:6px}
+.janHost{margin:8px 0 6px;padding:10px 12px;border:1px dashed var(--line);border-radius:12px;background:var(--bg)}
+.janHost[hidden]{display:none}
+.janHost .jt{font-weight:700;font-size:.9rem}
+.janHost .jr{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;align-items:center}
+.janHost .jb{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;padding:7px 11px;cursor:pointer;font-size:.88rem;font-weight:600;min-width:44px}
+.janHost .jb.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.janHost .jb:disabled,.janHost input:disabled{opacity:.5;cursor:not-allowed}
+.janHost input{width:92px;height:36px;text-align:center;font-size:1rem;font-weight:700;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink)}
+.janHost .jm{color:var(--muted);font-size:.83rem;margin-top:6px}
+.janHost .jr .jm{margin:0}
+.perN{width:100%;height:40px;margin-top:6px;text-align:center;font-size:1rem;font-weight:700;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink)}
 .modes{display:grid;gap:8px;margin-top:6px}
 .mode{display:flex;gap:10px;align-items:flex-start;border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;cursor:pointer}
 .mode input{margin-top:4px;accent-color:var(--accent)}
@@ -341,7 +352,8 @@ input[data-data].bad{border-color:#e5484d !important;box-shadow:0 0 0 1px #e5484
       <label class="mode"><input type="radio" name="modo" value="aleatorio">
         <div><b>100% aleatório</b><span>Qualquer combinação vale, igual a “Surpresinha” da lotérica.</span></div></label>
       <label class="mode"><input type="radio" name="modo" value="quentes">
-        <div><b>Pelos últimos sorteios</b><span>Dá mais peso aos números que mais saíram nos últimos 50 concursos (mesma ideia do teu sistema antigo).</span></div></label>
+        <div><b>Pelos últimos sorteios</b><span>Dá mais peso aos números que mais saíram nos últimos concursos. Tu escolhes quantos olhar (começa em 50).</span></div></label>
+      <div class="janHost" id="janM1" hidden></div>
     </div>
 
     <div class="dgpanel" id="mixPanel" hidden>
@@ -352,7 +364,8 @@ input[data-data].bad{border-color:#e5484d !important;box-shadow:0 0 0 1px #e5484
       <label class="mx"><input type="checkbox" id="mxFib"><span><b>Fibonacci</b><small>só jogos com a quantidade de números de Fibonacci na faixa mais comum</small></span></label>
       <label class="mx" style="align-items:center"><span><b>Fractal como fonte das dezenas</b><small>de onde saem os números; filtros e pesos marcados continuam valendo</small></span>
         <select id="mxFrac" style="margin-left:auto;padding:6px 8px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;max-width:48%"><option value="">nenhum</option><option value="sorteia">🎲 sortear um a cada jogo</option><option value="caos">Sierpinski (Caos)</option><option value="barnsley">Samambaia de Barnsley</option><option value="logistico">Mapa logístico</option><option value="henon">Atrator de Hénon</option><option value="pascal">Pascal mod 9</option></select></label>
-      <label class="mx"><input type="checkbox" id="mxQuentes"><span><b>Pelos últimos sorteios</b><small>dá mais peso aos que mais saíram nos últimos 50 concursos</small></span></label>
+      <label class="mx"><input type="checkbox" id="mxQuentes"><span><b>Pelos últimos sorteios</b><small>dá mais peso aos que mais saíram nos últimos concursos (tu escolhes quantos)</small></span></label>
+      <div class="janHost" id="janM2" hidden></div>
       <label class="mx"><input type="checkbox" id="mxFreq"><span><b>Mais frequentes do histórico</b><small>dá mais peso aos que mais saíram desde o início</small></span></label>
       <label class="mx"><input type="checkbox" id="mxSkips"><span><b>Saliu · Skips</b><small>só entram números com skip até a mediana</small></span></label>
       <label class="mx"><input type="checkbox" id="mxGrid"><span><b>Saliu · Wonder Grid</b><small>número-chave e grade dos que mais saem com ele</small></span></label>
@@ -441,6 +454,7 @@ input[data-data].bad{border-color:#e5484d !important;box-shadow:0 0 0 1px #e5484
     </div>
     <div class="dgpanel" id="genPanel" hidden>
       <div class="hint" id="genTxt"></div>
+      <div class="janHost" id="janG"></div>
       <div class="dgrow genrow"><b>Mistura</b>
         <select id="genFit" class="gsel">
           <option value="cob">Só cobertura do conjunto</option>
@@ -566,10 +580,13 @@ input[data-data].bad{border-color:#e5484d !important;box-shadow:0 0 0 1px #e5484
   <details class="card bt-card" id="btCard">
     <summary style="font-size:1.05rem;font-weight:700">🧪 Teste retroativo (backtest)</summary>
     <div class="hint" style="margin-top:8px">Volta no tempo: pra cada concurso do período escolhido, usa só o que já tinha saído antes, gera jogos com cada estratégia e confere com o resultado verdadeiro. Roda na loteria da aba escolhida lá em cima.</div>
+    <div class="hint" style="margin-top:8px">A estratégia “Últimos sorteios” usa, em cada concurso, a janela abaixo (só com o que já tinha saído antes dele). É a mesma janela da tela principal.</div>
+    <div class="janHost" id="janB"></div>
     <div class="row" style="margin-top:12px;align-items:end">
       <div><label class="f" for="btTam">Concursos testados</label>
         <select id="btTam" style="width:100%;height:44px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);font-size:1rem;padding:0 8px">
-          <option value="100">Últimos 100</option><option value="500" selected>Últimos 500</option><option value="1000">Últimos 1.000</option><option value="0">Base inteira (do último ao 1º concurso)</option></select></div>
+          <option value="100">Últimos 100</option><option value="500" selected>Últimos 500</option><option value="1000">Últimos 1.000</option><option value="0">Base inteira (do último ao 1º concurso)</option></select>
+        <input id="btTamN" class="perN" type="number" inputmode="numeric" min="20" max="99999" placeholder="ou digite quantos (mín. 20)" aria-label="Número de concursos testados"></div>
       <div><label class="f" for="btJogos">Jogos por concurso</label>
         <input id="btJogos" type="number" inputmode="numeric" min="1" max="50" value="1" style="width:100%;height:44px;text-align:center;font-size:1.1rem;font-weight:700;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink)"></div>
       <div style="grid-column:1/-1"><button class="go" id="btRodar" type="button" style="margin-top:0;padding:12px;font-size:1rem">▶ Rodar teste</button></div>
@@ -592,7 +609,8 @@ input[data-data].bad{border-color:#e5484d !important;box-shadow:0 0 0 1px #e5484
     <div class="row" style="margin-top:12px;align-items:end">
       <div style="grid-column:1/-1"><label class="f" for="bmPer">Período testado</label>
         <select id="bmPer" style="width:100%;height:44px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);font-size:1rem;padding:0 8px">
-          <option value="0" selected>Base inteira (todos os concursos)</option><option value="1000">Últimos 1.000</option><option value="500">Últimos 500</option><option value="100">Últimos 100</option></select></div>
+          <option value="0" selected>Base inteira (todos os concursos)</option><option value="1000">Últimos 1.000</option><option value="500">Últimos 500</option><option value="200">Últimos 200</option><option value="100">Últimos 100</option><option value="50">Últimos 50</option></select>
+        <input id="bmPerN" class="perN" type="number" inputmode="numeric" min="50" max="99999" placeholder="ou digite quantos (mín. 50)" aria-label="Número de concursos do período"></div>
       <div style="grid-column:1/-1"><button class="go" id="bmRodar" type="button" style="margin-top:0;padding:12px;font-size:1rem">▶ Rodar backtest do jogo</button></div>
     </div>
     <div class="hint" id="bmProg"></div>
@@ -676,9 +694,59 @@ function sorteioSimples(itens, k){
   return a.slice(0,k);
 }
 
+/* ---------- janela dos "últimos sorteios": quem joga escolhe quantos concursos olhar ---------- */
+const JAN_KEY = "pds_janela_v1", JAN_PADRAO = 50, JAN_MIN = 5, JAN_MAX = 99999, JAN_ATALHOS = [10,20,50,100,200,0];
+const JAN = {};
+try { const o = JSON.parse(localStorage.getItem(JAN_KEY) || "null"); if (o && typeof o === "object") Object.keys(o).forEach(k => { const n = parseInt(o[k], 10); if (n === 0 || (n >= JAN_MIN && n <= JAN_MAX)) JAN[k] = n; }); } catch(e){}
+function janGet(g){ return Object.prototype.hasOwnProperty.call(JAN, g) ? JAN[g] : JAN_PADRAO; }          // 0 = a base inteira
+function janEf(g, len){ const n = janGet(g); return n > 0 ? Math.min(n, len) : len; }
+function janTxt(g){ const n = janGet(g); return n > 0 ? "últimos " + n.toLocaleString("pt-BR") + " concursos" : "toda a base"; }
+function janMontar(el){
+  el.innerHTML = '<div class="jt">📅 Quantos concursos olhar?</div>'
+    + '<div class="jr">' + JAN_ATALHOS.map(v => '<button type="button" class="jb" data-j="' + v + '">' + (v ? v : "Tudo") + '</button>').join("")
+    + '<input type="number" inputmode="numeric" min="' + JAN_MIN + '" max="' + JAN_MAX + '" step="1" placeholder="outro" aria-label="Número de concursos"><span class="jm">concursos</span></div>'
+    + '<div class="jm" data-m></div>'
+    + '<div class="jm">Janela pequena só acompanha o acaso de perto; janela grande vira o “mais frequentes”. Nenhuma muda a chance de ganhar.</div>';
+  el.dataset.ok = "1";
+}
+function janRender(){
+  const g = state.game, cfg = GAMES[g], hh = HIST[g].ultimos, len = hh.length, n = janGet(g), fmt = x => x.toLocaleString("pt-BR");
+  let msg;
+  if (!len) msg = cfg.nome + " ainda não tem resultados na base: toca em “🔄 Atualizar da CAIXA” pra esta estratégia funcionar.";
+  else if (n === 0 || n >= len) msg = "Olhando todos os " + fmt(len) + " concursos da base" + (n > len ? " (tu pediu " + fmt(n) + ", mas a base só tem " + fmt(len) + ")" : "") + ".";
+  else msg = "Olhando os últimos " + fmt(n) + " concursos (do " + hh[len - n].c + " ao " + hh[len - 1].c + ").";
+  document.querySelectorAll(".janHost").forEach(el => {
+    if (!el.dataset.ok) janMontar(el);
+    el.querySelectorAll(".jb").forEach(b => { b.classList.toggle("on", +b.dataset.j === n); b.disabled = !len; });
+    const inp = el.querySelector("input"); inp.disabled = !len;
+    if (document.activeElement !== inp) inp.value = n > 0 ? n : "";
+    el.querySelector("[data-m]").textContent = msg;
+  });
+}
+function janSet(n){ JAN[state.game] = n; try { localStorage.setItem(JAN_KEY, JSON.stringify(JAN)); } catch(e){} janRender(); }
+function janVis(){
+  const m = document.querySelector("input[name=modo]:checked"), modo = m ? m.value : "";
+  const a = $("janM1"), b = $("janM2"); if (a) a.hidden = modo !== "quentes"; if (b) b.hidden = !($("mxQuentes").checked && modo === "equilibrado");
+}
+document.addEventListener("click", e => {
+  const bt = e.target.closest && e.target.closest(".janHost .jb");
+  if (bt){ janSet(parseInt(bt.dataset.j, 10)); return; }
+  setTimeout(janVis, 0);
+});
+document.addEventListener("input", e => {
+  const t = e.target; if (!t.matches || !t.matches(".janHost input")) return;
+  const n = parseInt(t.value, 10); if (n >= JAN_MIN && n <= JAN_MAX) janSet(n);
+});
+document.addEventListener("change", e => {
+  const t = e.target; setTimeout(janVis, 0);
+  if (!t.matches || !t.matches(".janHost input")) return;
+  const n = parseInt(t.value, 10);
+  if (!(n >= JAN_MIN && n <= JAN_MAX)){ if (t.value !== "") toast("Digite de " + JAN_MIN + " a " + JAN_MAX.toLocaleString("pt-BR") + " concursos (ou toque em “Tudo”)."); const a = janGet(state.game); t.value = a > 0 ? a : ""; }
+});
+
 /* ---------- pesos dos "quentes" (mesma lógica do sistema antigo) ---------- */
 function pesosQuentes(g, h){
-  const cfg = GAMES[g], ult = (h || HIST[g].ultimos).slice(-50), W = ult.length;
+  const cfg = GAMES[g], base = h || HIST[g].ultimos, ult = base.slice(base.length - janEf(g, base.length)), W = ult.length;
   const vals = []; for (let v = cfg.min; v <= cfg.max; v++) vals.push(v);
   const freq = {}, last = {};
   vals.forEach(v => { freq[v] = 0; last[v] = -1; });
@@ -1048,7 +1116,7 @@ function construir(o){
     }
     if (cand.length < nExtra) return {erro:"Tem número excluído demais: não sobra o suficiente pra montar o jogo."};
     const p1 = mix.quentes ? pesosQuentes(g, hist) : null, p2 = mix.freq ? pesosFrequentes(g, hist.length) : null;
-    if (p1) partes.push("Últimos sorteios"); if (p2) partes.push("Mais frequentes");
+    if (p1) partes.push("Últimos sorteios (" + janTxt(g) + ")"); if (p2) partes.push("Mais frequentes");
     const peso = v => (p1 ? p1[v] : 1) * (p2 ? p2[v] : 1), temPeso = !!(p1 || p2);
     if (mix.fonte){
       const pw = temPeso ? {f:peso, max:Math.max(...cand.map(peso))} : null;
@@ -1079,6 +1147,7 @@ function construir(o){
   } else if (modo === "quentes"){
     const pm = pesosQuentes(g, hist);
     sortear = () => sorteioPonderado(pool, pool.map(v => pm[v]), nExtra);
+    notaModo = "Últimos sorteios: peso maior pros números que mais saíram nos " + janTxt(g) + ". Não muda a chance de ganhar.";
   } else if (modo === "frequentes"){
     const pm = pesosFrequentes(g, hist.length);
     sortear = () => sorteioPonderado(pool, pool.map(v => pm[v]), nExtra);
@@ -1162,7 +1231,7 @@ const GEN_REGUAS = [
   {id:"cob", nome:"Cobertura do conjunto", dica:"pares de dezenas diferentes cobertos pelo conjunto e uso equilibrado das dezenas"},
   {id:"mult", nome:"Anti-multidão", dica:"foge de aniversários, sequências, progressões, números redondos e linhas do volante"},
   {id:"hist", nome:"Perfil histórico", dica:"soma, pares e baixos/altos parecidos com os sorteios passados"},
-  {id:"quen", nome:"Últimos sorteios", dica:"prefere os que mais saíram nos últimos 50 concursos"},
+  {id:"quen", nome:"Últimos sorteios", dica:"prefere os que mais saíram nos últimos concursos (janela ajustável)"},
   {id:"freq", nome:"Mais frequentes", dica:"prefere os que mais saíram em todo o histórico"},
   {id:"skips", nome:"Saliu · Skips", dica:"prefere números com skip até a mediana"},
   {id:"grid", nome:"Saliu · Wonder Grid", dica:"prefere a grade dos que mais saem junto com o número-chave"},
@@ -1394,7 +1463,7 @@ async function gerarGenetico({g, k, q}){
   $("genOut").innerHTML = `<div class="hint"><b>Nota por régua</b> (0 a 100): conjunto genético contra a média de ${NR} conjuntos aleatórios do mesmo tamanho.</div><table class="gtab"><tr><th>Régua</th><th>Peso</th><th>Aleatório</th><th>Genético</th></tr>${linhas}</table>`;
   const semTxt = {aleatoria:"aleatória", fractal:"jogos do fractal (" + (P.frac === "sorteia" ? "sorteado a cada vez" : FRAC_NOMES[P.frac]) + ")", fibonacci:"espiral de Fibonacci", digitos:"jogos dentro dos Dígitos", fechamento:"jogos do Fechamento"}[semUsada];
   state.jogos = jogos; state.exJ = cfg.extra ? jogos.map(() => gerarExtra(g)) : null; state.k = k; state.modo = "genetico"; state.mix = null; state.afrouxados = 0; state.chave = regua.base ? regua.chave : null;
-  state.notaModo = `Algoritmo genético misturado: ${descMistura(w)}. Semente ${semTxt}${P.mutFrac ? ", mutação fractal (" + (P.frac === "sorteia" ? "sorteada" : FRAC_NOMES[P.frac]) + ")" : ""}; população de ${P.pop}, ${r.gerFeitas} geração(ões)${r.tempo ? " (parou pelo limite de tempo)" : ""}, mutação de ${P.mut}%. A nota do melhor conjunto foi de ${r.f0.toFixed(1)} (população inicial) para ${r.best.f.toFixed(1)}.${regua.base ? " Número-chave do Wonder Grid (" + pad(regua.chave) + ") em todos os jogos." : ""}${regua.temDuro ? (fin.viol ? ` Atenção: ${fin.viol} jogo(s) ficaram fora dos Dígitos que tu marcou.` : " Todos os jogos respeitam os Dígitos que tu marcou.") : ""}${avisos}${hist.sim ? SIMTXT : ""} Não muda a chance de acertar: use o “Teste de realidade” pra ver isso com números.`;
+  state.notaModo = `Algoritmo genético misturado: ${descMistura(w)}${w.quen ? " (últimos sorteios: " + janTxt(state.game) + ")" : ""}. Semente ${semTxt}${P.mutFrac ? ", mutação fractal (" + (P.frac === "sorteia" ? "sorteada" : FRAC_NOMES[P.frac]) + ")" : ""}; população de ${P.pop}, ${r.gerFeitas} geração(ões)${r.tempo ? " (parou pelo limite de tempo)" : ""}, mutação de ${P.mut}%. A nota do melhor conjunto foi de ${r.f0.toFixed(1)} (população inicial) para ${r.best.f.toFixed(1)}.${regua.base ? " Número-chave do Wonder Grid (" + pad(regua.chave) + ") em todos os jogos." : ""}${regua.temDuro ? (fin.viol ? ` Atenção: ${fin.viol} jogo(s) ficaram fora dos Dígitos que tu marcou.` : " Todos os jogos respeitam os Dígitos que tu marcou.") : ""}${avisos}${hist.sim ? SIMTXT : ""} Não muda a chance de acertar: use o “Teste de realidade” pra ver isso com números.`;
   state.estr = "Genético · " + ({cob:"Cobertura", mult:"Anti-multidão", hist:"Perfil histórico", equil:"Equilibrada", foge:"Foge da multidão", diversao:"Só diversão", tropa:"Tropa toda", custom:"Personalizada"}[$("genFit").value] || "Personalizada");
   mostrar(0, q);
 }
@@ -1479,12 +1548,14 @@ async function rodarBacktest(){
   const g = state.game, cfg = GAMES[g], hist = HIST[g].ultimos, k = cfg.padrao;
   const q = Math.max(1, Math.min(50, parseInt($("btJogos").value,10) || 1));
   if (hist.length < 150){ $("btOut").innerHTML = `<div class="err">${cfg.nome} tem só ${hist.length} concursos na base. Pro teste retroativo precisa de pelo menos 150: toca em “🔄 Atualizar da CAIXA” (ou importa a planilha) e volta aqui.</div>`; return; }
-  const pedido = parseInt($("btTam").value,10), nTeste = pedido ? Math.min(pedido, hist.length - 100) : hist.length - 1;
+  const livre = parseInt($("btTamN").value,10);
+  if ($("btTamN").value.trim() !== "" && !(livre >= 20)){ $("btOut").innerHTML = '<div class="err">No campo “ou digite quantos”, coloque pelo menos 20 concursos (ou deixe vazio pra usar a lista).</div>'; return; }
+  const pedido = livre > 0 ? livre : parseInt($("btTam").value,10), nTeste = pedido ? Math.min(pedido, hist.length - 100) : hist.length - 1;
   const out = $("btOut"), prog = $("btProg");
   if (nTeste < 20){ out.innerHTML = '<div class="err">Base pequena demais pro teste. Atualize ou importe mais concursos.</div>'; return; }
   btRodando = true; btParar = false; $("btRodar").textContent = "⏹ Parar"; out.innerHTML = "";
   const N = cfg.max - cfg.min + 1, esperado = k * cfg.sorteadas / N, minPremio = PREMIO_MIN[g];
-  const acc = MODOS_BT.map(([m,nome]) => ({m, nome, porConcurso:[], premiados:0, total:0, melhor:0}));
+  const acc = MODOS_BT.map(([m,nome]) => ({m, nome: m === "quentes" ? nome + " · janela " + (janGet(g) > 0 ? janGet(g) : "toda a base") : nome, porConcurso:[], premiados:0, total:0, melhor:0}));
   const ini = hist.length - nTeste;
   let feitos = 0;
   let ultimoRespiro = performance.now();
@@ -1930,6 +2001,7 @@ function atualizarStatus(){
     : `Base ${GAMES[g].nome}: vazia. Toca em “🔄 Atualizar da CAIXA” pra baixar todos os resultados (ou importa a planilha). Sem histórico, as estratégias que dependem dele ficam desligadas; o resto funciona normal.`;
   $("btnTodas").hidden = !Object.keys(GAMES).some(x => !HIST[x].ultimos.length);
   atualizarSemRep();
+  try { janRender(); janVis(); } catch(e){}
   if (!$("resultado").hidden) $("ultimoHint").textContent = u ? `Última da base: concurso ${u.c} (${u.d}). Use “Usar último da base” ou digite o resultado novo.` : `${GAMES[g].nome} ainda não tem resultados na base: digite o resultado no campo abaixo.`;
 }
 let msgUsuario = false;
@@ -2699,7 +2771,9 @@ async function bmRodar(){
     const a = bmOrd(S); if (!jogos.some(x => x.join(",") === a.join(","))) jogos.push(a);
   }
   if (!jogos.length){ erro("Marque as dezenas do jogo no grid (ou guarde jogos na lista) antes de rodar."); return; }
-  let hist = HIST[g].ultimos; const per = parseInt($("bmPer").value, 10);
+  let hist = HIST[g].ultimos; const perN = parseInt($("bmPerN").value, 10);
+  if ($("bmPerN").value.trim() !== "" && !(perN >= 50)){ erro("No campo “ou digite quantos”, coloque pelo menos 50 concursos (ou deixe vazio pra usar a lista)."); return; }
+  const per = perN > 0 ? perN : parseInt($("bmPer").value, 10);
   if (per > 0 && hist.length > per) hist = hist.slice(hist.length - per);
   if (hist.length < 50){ erro(`${xe(cfg.nome)} tem só ${hist.length} concursos na base. Toque em “🔄 Atualizar da CAIXA” (ou importe a planilha) e volte aqui.`); return; }
   bmRodando = true; $("bmRodar").disabled = true; out.innerHTML = ""; prog.textContent = "Rodando…"; await pausa(20);

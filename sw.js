@@ -1,10 +1,10 @@
 // Service worker do Palpites da Sorte: guarda o app para funcionar offline.
 // Ao publicar uma versao nova do index.html, troque o numero abaixo (ex.: v2).
-const V = "palpites-v22";
+const V = "palpites-v23";
 const ARQ = ["./", "index.html", "manifest.webmanifest", "icon-180.png", "icon-192.png", "icon-256.png"];
 
 self.addEventListener("install", e => {
-  e.waitUntil(caches.open(V).then(c => c.addAll(ARQ)).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(V).then(c => c.addAll(ARQ.map(u => new Request(u, {cache: "reload"})))).then(() => self.skipWaiting()));
 });
 self.addEventListener("activate", e => {
   e.waitUntil(caches.keys()

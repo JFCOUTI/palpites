@@ -255,7 +255,11 @@ html.grande .mode{gap:14px}
 #dinCard .gtab{font-size:.8rem}#dinCard .gtab th,#dinCard .gtab td{padding:5px}#dinCard .cfg th:nth-child(2){width:24%}#dinCard .cfg th:nth-child(3){width:46%}#dinCard .neg{color:#c0392b}#dinCard .pos{color:#1f9d6b}#dinCard td{white-space:nowrap}#dinCard td:first-child,#dinCard .quebra{white-space:normal}.dinRol{overflow-x:auto}
 #dinCard h3{font-size:1rem;margin:18px 0 4px}
 .mesD{border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin:6px 0;background:var(--bg)}.mesD summary{cursor:pointer;list-style:none}.mesD summary::-webkit-details-marker{display:none}
-.mesT{display:flex;justify-content:space-between;gap:8px;font-size:.92rem}.mesD .barra{height:8px;margin-top:6px}.mesD .hint{margin-top:8px}.mesMais{cursor:pointer;font-weight:700;margin:8px 0}
+.mesT{display:flex;justify-content:space-between;gap:8px;font-size:.92rem}.mesD .barra{height:8px;margin-top:6px}.mesD .hint{margin-top:8px}#avLista .dinAp label{flex-basis:100px}.avForm label{flex:1 1 125px}.avForm .avLarga{flex-basis:100%}.avForm .din{height:42px}
+.rank{list-style:none;margin:10px 0 0;padding:0}.rankB{display:block;width:100%;text-align:left;font:inherit;color:inherit;cursor:pointer;border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin:6px 0;background:var(--bg)}
+.rankB .barra{height:8px;margin:6px 0}.rankB .hint{display:block;margin:0}
+@media print{#rankCard{display:none}}
+.mesMais{cursor:pointer;font-weight:700;margin:8px 0}
 .aval{margin:6px 0 10px;padding-left:20px;font-size:.92rem;line-height:1.5}.aval li{margin:3px 0}
 .barra{display:block;height:14px;border-radius:8px;background:var(--line);overflow:hidden;margin-top:12px}.barra i{display:block;height:100%;background:#1f9d6b}.barra i.quase{background:#d4a514}.barra i.ruim{background:#c0392b}
 .esp b{font-weight:800}
@@ -337,6 +341,14 @@ input[data-data].bad{border-color:#e5484d !important;box-shadow:0 0 0 1px #e5484
 
   <div class="tabs" role="tablist" id="tabs"></div>
   <section class="card ult" id="ultCard" aria-live="polite"></section>
+  <details class="card" id="rankCard">
+    <summary style="font-size:1.05rem;font-weight:700">📊 De cada R$ 1, quanto volta? <span id="rankCont"></span></summary>
+    <div class="hint" style="margin-top:8px">Ranking dos próximos concursos: quanto cada R$ 1,00 apostado devolve em média, contando o tamanho do prêmio, a chance, a divisão com outros ganhadores e as faixas menores. A barra cheia seria R$ 1,00. Toca numa loteria pra abrir ela.</div>
+    <div id="rankLista"></div>
+    <details style="margin-top:10px"><summary style="cursor:pointer;font-weight:700">Como a conta é feita</summary>
+      <div class="hint">É estimativa. As faixas menores são a média de uns 50 concursos recentes. Os jogos vendidos saem do número de ganhadores do último concurso; nos especiais (⭐), do especial anterior. Se venderem mais ou menos do que isso, a divisão muda. Usa o preço que está em “💰 Dinheiro das apostas” e o prêmio que as fontes informam.</div>
+    </details>
+  </details>
   <div class="esp" id="espBox" hidden></div>
 
   <section class="card" id="painel">
@@ -611,6 +623,18 @@ input[data-data].bad{border-color:#e5484d !important;box-shadow:0 0 0 1px #e5484
     <div class="hint" style="margin-top:8px">Teu orçamento, o histórico de gastos por mês e quanto precisou gastar pra ganhar. O app só avisa: quem decide és tu.</div>
     <label class="f" for="dinTeto" style="margin-top:12px">Orçamento mensal pra loteria (R$)</label>
     <input id="dinTeto" class="din" inputmode="decimal" placeholder="ex.: 50 (vazio = sem limite)" style="max-width:260px">
+    <details class="manual" id="avCard" style="margin-top:14px"><summary>➕ Gasto avulso: bolão, raspadinha, Loteca <span id="avCont"></span></summary>
+      <div class="hint">Entra no orçamento e no histórico do mês da compra. No bolão, lança só a tua cota; se esse jogo já está salvo nas apostas, não lança de novo, senão conta em dobro. O prêmio aqui é anotado à mão: 0 se não ganhou, vazio se ainda não sabes.</div>
+      <div class="mrow avForm">
+        <label>Tipo <select id="avTipo" class="din"><option value="bolao">Bolão</option><option value="raspadinha">Raspadinha</option><option value="loteca">Loteca</option><option value="outro">Outro</option></select></label>
+        <label>Data da compra <input id="avData" class="din" type="date"></label>
+        <label>Gastou (R$) <input id="avValor" class="din" inputmode="decimal" placeholder="ex.: 25,00"></label>
+        <label>Prêmio (R$) <input id="avPremio" class="din" inputmode="decimal" placeholder="se já souber"></label>
+        <label class="avLarga">Descrição (opcional) <input id="avDesc" class="din" maxlength="80" placeholder="ex.: bolão da firma, Mega da Virada"></label>
+      </div>
+      <button class="b" type="button" id="avAdd">💾 Lançar gasto</button>
+      <div id="avLista"></div>
+    </details>
     <div id="dinRes" class="dinRol"></div>
     <details style="margin-top:12px"><summary style="cursor:pointer;font-weight:700">⚙️ Preços e prêmio mínimo de cada loteria</summary>
       <div class="hint">O sinal fica 🟢 quando o prêmio estimado chega no teu mínimo e 🔴 quando fica abaixo. Os mínimos originais são o preço da aposta × as combinações, sem contar as faixas menores nem a divisão do prêmio com outros ganhadores. Os preços são da aposta simples, de dezembro de 2026: se a CAIXA mudar, corrige aqui. As apostas já salvas não mudam.</div>
@@ -2049,7 +2073,7 @@ $("tema").onclick = () => {
 /* ---------- base de resultados: atualizar da CAIXA / importar planilha ---------- */
 const LS_KEY = "palpites_base_v1";
 const API = {mega:"megasena", lotofacil:"lotofacil", lotomania:"lotomania", quina:"quina", duplasena:"duplasena", diadesorte:"diadesorte", timemania:"timemania", maismilionaria:"maismilionaria"};
-const meta = {quando:null, prox:Object.assign({}, PROX_EMB), sem:{}, conf:{}};
+const meta = {quando:null, prox:Object.assign({}, PROX_EMB), sem:{}, conf:{}, ven:{}};
 function valido(g,d){
   const c = GAMES[g];
   const ok = n => Array.isArray(n) && n.length === c.sorteadas && new Set(n).size === n.length && n.every(v => Number.isInteger(v) && v >= c.min && v <= c.max);
@@ -2071,7 +2095,7 @@ function mesclar(g, draws){
 }
 function salvarBase(){
   try {
-    const o = {q:meta.quando, prox:meta.prox, sem:meta.sem, conf:meta.conf};
+    const o = {q:meta.quando, prox:meta.prox, sem:meta.sem, conf:meta.conf, ven:meta.ven};
     Object.keys(GAMES).forEach(g => o[g] = HIST[g].ultimos.filter(d => EMB[g].get(d.c) !== d));   // só o que não veio embutido
     localStorage.setItem(LS_KEY, JSON.stringify(o));
   } catch(e){}
@@ -2079,7 +2103,7 @@ function salvarBase(){
 function carregarBase(){
   try {
     const s = JSON.parse(localStorage.getItem(LS_KEY) || "null");
-    if (s){ meta.quando = s.q || null; Object.entries(s.prox || {}).forEach(([g, p]) => { if (p && GAMES[g] && (!meta.prox[g] || p.c >= meta.prox[g].c)) meta.prox[g] = p; }); meta.sem = s.sem || {}; meta.conf = s.conf || {}; Object.keys(GAMES).forEach(g => mesclar(g, s[g] || [])); }
+    if (s){ meta.quando = s.q || null; Object.entries(s.prox || {}).forEach(([g, p]) => { if (p && GAMES[g] && (!meta.prox[g] || p.c >= meta.prox[g].c)) meta.prox[g] = p; }); meta.sem = s.sem || {}; meta.conf = s.conf || {}; Object.keys(GAMES).forEach(g => { const v = s.ven && s.ven[g]; if (v && Number.isInteger(v.c) && v.j > 0 && isFinite(v.j)) meta.ven[g] = {c:v.c, j:v.j}; }); Object.keys(GAMES).forEach(g => mesclar(g, s[g] || [])); }
   } catch(e){}
 }
 function agoraTxt(){ const d = new Date(), p = n => String(n).padStart(2,"0"); return `${p(d.getDate())}/${p(d.getMonth()+1)}/${d.getFullYear()} ${p(d.getHours())}:${p(d.getMinutes())}`; }
@@ -2170,6 +2194,7 @@ async function consultarFontes(g, fs){
     const r = {f, nome:f.nome, c:0, draws:[], prox:null, erro:""}; res.push(r);
     try {
       const j = await getJson(url, f.lista ? 30000 : 10000);
+      if (!f.lista) r.bruto = j;
       const L = f.lista ? f.ler(j, g, c => c >= conhecido || !tem.has(c)) : [sorteioDaApi(j, g)];
       r.draws = L.filter(d => valido(g, d) && !dataFutura(d.d));
       if (!r.draws.length) throw new Error("dados inesperados");
@@ -2219,6 +2244,7 @@ async function atualizarJogo(g, o){
   const ultC = ultimoDe(g), ud = HIST[g].ultimos[HIST[g].ultimos.length - 1], ku = ud ? chaveSorteio(ud) : "";
   if (ap.ok.length){
     const px = ap.ok.map(r => r.prox).find(p => p && p.c > ultC); if (px) meta.prox[g] = px;
+    for (const x of ap.ok){ const j = x.bruto ? jogosVendidos(x.bruto, g, ud) : 0; if (j){ meta.ven[g] = {c:ultC, j}; break; } }
     const tu = ap.T.get(ultC), votos = tu && tu.get(ku) ? tu.get(ku).votos : 0, ant = meta.conf[g];
     if (votos || !ant || ant.c !== ultC) meta.conf[g] = {c:ultC, votos, diverg:!!(tu && tu.size > 1), quando:agoraTxt(),
       fontes:res.map(r => ({nome:r.nome, c:r.c, erro:r.erro, bate:r.c === ultC && r.draws.some(d => d.c === ultC && chaveSorteio(d) === ku)}))};
@@ -2486,6 +2512,7 @@ function proximoDe(g){
   return ult > 0 ? {c:ult + 1, d:""} : {c:null, d:""};
 }
 function atualizarAbas(){
+  renderRank();
   document.querySelectorAll(".tab").forEach(b => {
     const p = proximoDe(b.dataset.g), el = b.querySelector(".tp"), sn = sinal(b.dataset.g);
     el.textContent = p.c ? (p.d ? `Próximo Concurso – nº ${p.c} em ${p.d}` : `Próximo Concurso – nº ${p.c}`) : "Próximo Concurso – a confirmar";
@@ -2636,7 +2663,7 @@ const trevosDe = a => a.g === "maismilionaria" && a.ex ? new Set(String(a.ex.txt
 const custoDe = a => custoJogo(a.g, a.n.length, trevosDe(a));
 const mesDe = t => { const d = new Date(t); return isNaN(d) ? "" : d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0"); };
 const mesNome = m => m ? MESES[+m.slice(5) - 1].slice(0, 3).toLowerCase() + "/" + m.slice(0, 4) : "sem data";
-const gastoMes = () => { const m = mesDe(new Date()); return cent(APOSTAS.reduce((t, a) => t + (mesDe(a.criada) === m ? a.custo || 0 : 0), 0)); };
+const gastoMes = () => { const m = mesDe(new Date()); return cent(TUDO().reduce((t, a) => t + (mesDe(a.criada) === m ? a.custo || 0 : 0), 0)); };
 /* sinal do prêmio do próximo concurso: vale só o critério de quem joga, não diz se compensa */
 function sinal(g, alvo){
   const p = meta.prox[g], hoje = new Date(); hoje.setHours(0, 0, 0, 0);
@@ -2647,7 +2674,7 @@ function sinal(g, alvo){
 const pulosVale = () => DIN.pulos.filter(p => !APOSTAS.some(a => a.g === p.g && a.alvo === p.c));      // se apostou no concurso, não economizou
 function sinalHtml(g){
   const s = sinal(g), pulou = s.c && DIN.pulos.some(p => p.g === g && p.c === s.c), apostou = s.c && APOSTAS.some(a => a.g === g && a.alvo === s.c);
-  return `<div class="sinal ${s.ok === null ? "" : s.ok ? "sim" : "nao"}">${s.i} <b>${s.txt}</b>${s.ok ? '<div class="hint">Isso é só o teu critério: não quer dizer que a aposta compense.</div>' : ""}${s.ok === false && !apostou ? `<div class="btns"><button class="b" type="button" data-u="pular">${pulou ? "✅ Pulei o " + s.c + " (tocar desfaz)" : "💰 Pular o " + s.c + " e guardar " + reais(DIN.preco[g])}</button></div>` : ""}</div>`;
+  return `<div class="sinal ${s.ok === null ? "" : s.ok ? "sim" : "nao"}">${s.i} <b>${s.txt}</b>${s.ok ? '<div class="hint">Isso é só o teu critério: não quer dizer que a aposta compense.</div>' : ""}${(v => v ? `<div class="hint">📊 De cada R$ 1,00 apostado, volta em média ${reais(cent(v.um))}.</div>` : "")(voltaDe(g))}${s.ok === false && !apostou ? `<div class="btns"><button class="b" type="button" data-u="pular">${pulou ? "✅ Pulei o " + s.c + " (tocar desfaz)" : "💰 Pular o " + s.c + " e guardar " + reais(DIN.preco[g])}</button></div>` : ""}</div>`;
 }
 function tetoHtml(extra){
   const g = gastoMes(), t = DIN.teto; if (!t) return "";
@@ -2671,7 +2698,8 @@ const sem = v => reais(v).replace("R$ ", "");
 function tabelaDin(tit, linhas){
   return `<table class="gtab"><tr><th>${tit} (R$)</th><th>Gasto</th><th>Prêmio</th><th>Saldo</th></tr>${linhas.map(([n, L]) => { const x = somaDin(L); return `<tr><td>${xe(n)} (${L.length})</td><td>${sem(x.c)}</td><td>${sem(x.p)}</td><td class="${x.s < 0 ? "neg" : "pos"}">${sem(x.s)}</td></tr>`; }).join("")}</table>`;
 }
-const porLot = () => Object.keys(GAMES).map(g => [GAMES[g].nome, APOSTAS.filter(a => a.g === g)]).filter(x => x[1].length);
+const porTipo = L => Object.keys(GAMES).map(g => [GAMES[g].nome, L.filter(a => a.g === g)]).concat(Object.keys(AV_TIPOS).map(t => [t === "outro" ? "Outros avulsos" : AV_TIPOS[t], L.filter(a => a.tipo === t)])).filter(x => x[1].length);
+const porLot = () => porTipo(TUDO());
 /* ---------- prêmio automático: busca quanto cada faixa pagou e faz a conta da aposta ---------- */
 const FAIXAS = {mega:3, lotofacil:5, quina:4, lotomania:7, duplasena:8, diadesorte:5, timemania:6, maismilionaria:10};
 const RATEIOS = new Map(), RAT_TENTOU = new Map(); let buscandoPremio = false;
@@ -2748,18 +2776,76 @@ function mesmoTime(meu, saiu){
   return uf ? !ub || uf === ub : ["AMERICA","ATLETICO","OPERARIO","YPIRANGA","RIOBRANCO"].includes(a) ? null : true;
 }
 
+/* ---------- gasto avulso: bolão, raspadinha, Loteca... ---------- */
+const AV_KEY = "palpites_avulsos_v1", AV_TIPOS = {bolao:"Bolão", raspadinha:"Raspadinha", loteca:"Loteca", outro:"Outro"};
+const avDia = t => { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(t)); if (!m) return ""; const d = new Date(+m[1], m[2] - 1, +m[3]); return +m[1] >= 2000 && d.getMonth() === m[2] - 1 && d.getDate() === +m[3] ? m[0] : ""; };
+function avLimpo(a){      // confere tudo, porque também vem de arquivo importado
+  if (!a || !Object.prototype.hasOwnProperty.call(AV_TIPOS, a.tipo) || !avDia(a.criada) || !numOk(a.custo) || !(a.custo > 0)) return null;
+  return {id:String(a.id || novoIdAv()).slice(0, 40), tipo:a.tipo, desc:String(a.desc || "").slice(0, 80), criada:avDia(a.criada) + "T12:00:00", custo:cent(a.custo), premio:numOk(a.premio) ? cent(a.premio) : null};
+}
+const novoIdAv = () => "av" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+let AVULSOS = [];
+try { const v = JSON.parse(localStorage.getItem(AV_KEY) || "[]"); if (Array.isArray(v)) AVULSOS = v.map(avLimpo).filter(Boolean); } catch(e){}
+const TUDO = () => APOSTAS.concat(AVULSOS);
+const hojeIso = () => { const d = new Date(); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
+const avData = a => a.criada.slice(0, 10).split("-").reverse().join("/");
+const avOrd = () => AVULSOS.slice().sort((a, b) => a.criada < b.criada ? 1 : a.criada > b.criada ? -1 : a.id < b.id ? 1 : -1);
+const avSit = a => a.premio == null ? "sem resultado" : a.premio > 0 ? "ganhou " + reais(a.premio) : "não ganhou";
+function salvarAv(){
+  try { localStorage.setItem(AV_KEY, JSON.stringify(AVULSOS)); } catch(e){ toast("Não consegui guardar neste aparelho."); }
+  gravarArquivoDireto(); renderAv(); renderDin(); custoResultado(); avisarTeto();
+}
+function avItem(a){
+  const d = document.createElement("div"); d.className = "apitem";
+  const top = document.createElement("div"); top.className = "ap-top";
+  const t = document.createElement("span"); t.textContent = `${AV_TIPOS[a.tipo]}${a.desc ? " · " + a.desc : ""} · ${avData(a)}`;
+  const rm = document.createElement("button"); rm.className = "b"; rm.type = "button"; rm.textContent = "Remover";
+  rm.onclick = () => { if (!rm.dataset.ok){ rm.dataset.ok = "1"; rm.textContent = "Apagar do histórico?"; setTimeout(() => { delete rm.dataset.ok; rm.textContent = "Remover"; }, 5000); return; } AVULSOS = AVULSOS.filter(x => x.id !== a.id); salvarAv(); };
+  top.append(t, rm); d.appendChild(top);
+  const l = document.createElement("div"); l.className = "mrow dinAp";
+  [["Gastou (R$)", "custo", ""], ["Prêmio (R$)", "premio", "0 = não ganhou"]].forEach(([rot, k, dica]) => {
+    const lb = document.createElement("label"), i = document.createElement("input"); lb.append(rot, i); i.className = "din"; i.inputMode = "decimal"; i.placeholder = dica; i.value = paraCampo(a[k]);
+    i.onchange = () => { const v = lerReais(i.value); if (Number.isNaN(v) || (k === "custo" && !v)){ toast("Valor inválido: usa, por exemplo, 3,50."); i.value = paraCampo(a[k]); return; } a[k] = v; salvarAv(); };
+    l.appendChild(lb);
+  });
+  d.appendChild(l); return d;
+}
+function renderAv(){
+  const box = $("avLista"), L = avOrd(), aberto = $("avVelhos") && $("avVelhos").open; box.innerHTML = "";
+  $("avCont").textContent = L.length ? `(${L.length})` : "";
+  L.slice(0, 5).forEach(a => box.appendChild(avItem(a)));
+  if (L.length > 5){ const d = document.createElement("details"), s = document.createElement("summary"); d.id = "avVelhos"; d.open = !!aberto; s.className = "mesMais"; s.textContent = `Lançamentos mais antigos (${L.length - 5})`; d.appendChild(s); L.slice(5).forEach(a => d.appendChild(avItem(a))); box.appendChild(d); }
+}
+$("avAdd").onclick = () => {
+  const v = lerReais($("avValor").value), p = lerReais($("avPremio").value), dia = avDia($("avData").value);
+  if (!v) return toast("Informa quanto gastou, por exemplo 25,00.");
+  if (Number.isNaN(p)) return toast("Prêmio inválido: usa, por exemplo, 10,00, ou deixa vazio.");
+  if (!dia || dia > hojeIso()) return toast("Confere a data: tem que ser de hoje pra trás.");
+  AVULSOS.push(avLimpo({id:novoIdAv(), tipo:$("avTipo").value, desc:$("avDesc").value.trim(), criada:dia, custo:v, premio:p}));
+  $("avValor").value = $("avPremio").value = $("avDesc").value = "";
+  toast("Gasto lançado!"); salvarAv();
+};
+$("avData").value = $("avData").max = hojeIso();
+/* devolve quantos entraram; quem já está aqui (mesmo id) não repete */
+function importarAv(lista){
+  let n = 0; if (!Array.isArray(lista)) return 0;
+  lista.map(avLimpo).filter(Boolean).forEach(a => { if (!AVULSOS.some(x => x.id === a.id)){ AVULSOS.push(a); n++; } });
+  if (n) salvarAv();
+  return n;
+}
+
 /* ---------- orçamento do mês, histórico e "quanto precisou gastar pra ganhar" ---------- */
 const mesAtual = () => mesDe(new Date());
 function orcDe(m){ if (m === mesAtual()) return DIN.teto; const k = Object.keys(DIN.orc).filter(x => x <= m).sort().pop(); return k ? DIN.orc[k] : 0; }
 function marcarOrc(){ DIN.orc[mesAtual()] = DIN.teto; }      // guarda o orçamento que valia em cada mês
 if (dinSalvo && DIN.orc[mesAtual()] !== DIN.teto){ marcarOrc(); salvarDin(); }
 function mesesTodos(){
-  const ms = APOSTAS.map(a => mesDe(a.criada)).filter(Boolean).sort(), out = []; if (!ms.length) return out;
+  const ms = TUDO().map(a => mesDe(a.criada)).filter(Boolean).sort(), out = []; if (!ms.length) return out;
   let [y, m] = ms[0].split("-").map(Number); const fim = ms[ms.length - 1] > mesAtual() ? ms[ms.length - 1] : mesAtual();
   for (let i = 0; i < 600; i++){ const k = y + "-" + String(m).padStart(2, "0"); out.push(k); if (k >= fim) break; if (++m > 12){ m = 1; y++; } }
   return out.reverse();
 }
-function histMeses(){ return mesesTodos().map(m => { const L = APOSTAS.filter(a => mesDe(a.criada) === m); return Object.assign({m, L, o:orcDe(m)}, somaDin(L)); }); }
+function histMeses(){ return mesesTodos().map(m => { const L = TUDO().filter(a => mesDe(a.criada) === m); return Object.assign({m, L, o:orcDe(m)}, somaDin(L)); }); }
 const sitOrc = x => !x.o ? "sem orçamento" : x.c > x.o ? "passou " + reais(cent(x.c - x.o)) : "dentro";
 /* chance de uma aposta simples cair em alguma faixa de prêmio */
 function chancePremio(g){
@@ -2769,16 +2855,17 @@ function chancePremio(g){
   return g === "duplasena" ? 1 - (1 - p) ** 2 : g === "diadesorte" ? 1 - (1 - p) * 11 / 12 : g === "timemania" ? 1 - (1 - p) * 79 / 80 : p;
 }
 function avaliar(L){
-  const t = a => { const d = dataObj(a.res.d); return d ? d.getTime() : 0; }, C = L.filter(a => a.res).sort((a, b) => t(a) - t(b) || a.alvo - b.alvo), G = C.filter(a => a.res.faixa || a.premio > 0), x = somaDin(C);
+  const t = a => { const d = a.tipo ? new Date(a.criada.slice(0, 10) + "T00:00:00") : dataObj(a.res.d); return d ? d.getTime() : 0; }, C = L.filter(a => a.tipo ? a.premio != null : a.res).sort((a, b) => t(a) - t(b) || (a.alvo || 0) - (b.alvo || 0)), G = C.filter(a => (a.res && a.res.faixa) || a.premio > 0), x = somaDin(C);
   const ate = i => cent(C.slice(0, i + 1).reduce((s, a) => s + (a.custo || 0), 0)), i1 = C.indexOf(G[0]), iu = C.indexOf(G[G.length - 1]);
   return {n:C.length, g:G.length, c:x.c, p:x.p, falta:x.falta, ate1:G.length ? ate(i1) : 0, n1:i1 + 1, desde:G.length ? cent(x.c - ate(iu)) : x.c, media:G.length ? cent(x.c / G.length) : 0, volta:x.c ? x.p / x.c : 0, maior:G.reduce((m, a) => Math.max(m, a.premio || 0), 0)};
 }
 function frasesAval(L){
-  const v = avaliar(L); if (!v.n) return ["Ainda não tem aposta conferida. Quando sair o resultado, a avaliação aparece aqui."];
-  if (!v.g) return [`Até agora: ${reais(v.c)} em ${v.n} aposta(s) conferida(s), sem nenhum prêmio.`];
+  const v = avaliar(L); if (!v.n) return ["Ainda não tem aposta conferida nem gasto avulso com resultado. Quando tiver, a avaliação aparece aqui."];
+  if (!v.g) return [`Até agora: ${reais(v.c)} em ${v.n} aposta(s) conferida(s), sem nenhum prêmio.`].concat(L.some(a => a.tipo && a.premio == null) ? ["Gasto avulso sem prêmio informado ainda não entrou nesta conta."] : []);
   const r = [`Até o primeiro prêmio: ${reais(v.ate1)} em ${v.n1} aposta(s).`, `Em média, cada aposta premiada custou ${reais(v.media)} (${v.g} premiada(s) em ${v.n} conferida(s)).`];
   if (v.falta) r.push(`Falta o valor de ${v.falta} prêmio(s): o retorno só aparece com todos lançados.`);
   else r.push(`De cada R$ 1,00 gasto, ${v.volta >= 1 ? "voltaram" : "voltou"} ${reais(cent(v.volta))}. Maior prêmio: ${reais(v.maior)}.`);
+  if (L.some(a => a.tipo && a.premio == null)) r.push("Gasto avulso sem prêmio informado ainda não entrou nesta conta.");
   if (v.desde > 0) r.push(`Desde o último prêmio, já foram mais ${reais(v.desde)}.`);
   return r;
 }
@@ -2786,18 +2873,18 @@ const linhasAval = () => Object.keys(GAMES).map(g => { const L = APOSTAS.filter(
 function mesHtml(x){
   const pc = x.o ? Math.min(100, 100 * x.c / x.o) : 0, passou = x.o && x.c > x.o;
   return `<details class="mesD" id="mes${x.m}"><summary><span class="mesT"><b>${mesNome(x.m)}</b><span>${reais(x.c)}${x.o ? " de " + reais(x.o) : ""} ${x.o ? passou ? "⛔" : "✅" : ""}</span></span>${x.o ? `<span class="barra"><i class="${passou ? "ruim" : x.c >= .8 * x.o ? "quase" : ""}" style="width:${pc.toFixed(1)}%"></i></span>` : ""}</summary>
-    <div class="hint">${x.L.length} aposta(s) · prêmio ${reais(x.p)} · saldo <b class="${x.s < 0 ? "neg" : "pos"}">${reais(x.s)}</b> · ${sitOrc(x)}</div>${x.L.length ? tabelaDin("Loteria", Object.keys(GAMES).map(g => [GAMES[g].nome, x.L.filter(a => a.g === g)]).filter(y => y[1].length)) : ""}</details>`;
+    <div class="hint">${x.L.length} lançamento(s) · prêmio ${reais(x.p)} · saldo <b class="${x.s < 0 ? "neg" : "pos"}">${reais(x.s)}</b> · ${sitOrc(x)}</div>${x.L.length ? tabelaDin("Loteria", porTipo(x.L)) : ""}</details>`;
 }
 function renderDin(){
-  const g = gastoMes(), x = somaDin(APOSTAS), pv = pulosVale(), eco = cent(pv.reduce((t, p) => t + p.v, 0)), H = histMeses(), t = DIN.teto, box = $("dinRes"), abertos = new Set([...box.querySelectorAll("details[open]")].map(d => d.id));
+  const g = gastoMes(), x = somaDin(TUDO()), pv = pulosVale(), eco = cent(pv.reduce((t, p) => t + p.v, 0)), H = histMeses(), t = DIN.teto, box = $("dinRes"), abertos = new Set([...box.querySelectorAll("details[open]")].map(d => d.id));
   $("dinCont").textContent = `(mês: ${reais(g)}${t ? " de " + reais(t) : ""})`;
   const estourou = H.filter(m => m.o && m.c > m.o).length, comOrc = H.filter(m => m.o).length;
   box.innerHTML = (t ? `<div class="barra"><i class="${g > t ? "ruim" : g >= .8 * t ? "quase" : ""}" style="width:${Math.min(100, 100 * g / t).toFixed(1)}%"></i></div><div class="hint">${tetoHtml(0)}${g < t ? ` Sobram ${reais(cent(t - g))}.` : ""}</div>` : '<div class="hint">Sem orçamento definido. Bota um valor aí em cima: é o que mais protege o bolso.</div>')
-    + (APOSTAS.length ? `<h3>📅 Histórico por mês</h3><div class="hint">Média de ${reais(cent(x.c / Math.max(1, H.length)))} por mês${comOrc ? ` · passou do orçamento em ${estourou} de ${comOrc} mês(es)` : ""}. O prêmio entra no mês em que a aposta foi salva.</div>${H.slice(0, 12).map(mesHtml).join("")}${H.length > 12 ? `<details id="mesVelhos"><summary class="mesMais">Meses mais antigos (${H.length - 12})</summary>${H.slice(12).map(mesHtml).join("")}</details>` : ""}
-      <h3>🎯 Quanto precisou gastar pra ganhar?</h3><ul class="aval">${frasesAval(APOSTAS).map(f => `<li>${f}</li>`).join("")}</ul>
-      <table class="gtab"><tr><th>Loteria</th><th>Teu gasto por aposta premiada</th><th>Pela matemática*</th></tr>${linhasAval().filter(l => l.tem).map(l => `<tr><td>${xe(GAMES[l.g].nome)}</td><td class="quebra">${l.v.g ? reais(l.v.media) : l.v.n ? "sem prêmio em " + reais(l.v.c) : "aguardando"}</td><td>${reais(l.mat)}</td></tr>`).join("")}</table>
-      <div class="hint">*Gasto médio com apostas simples até cair em qualquer faixa, mesmo a menor, que muitas vezes paga perto do preço da aposta. Ter gastado isso não quer dizer que o prêmio esteja perto: cada concurso começa do zero.</div>
-      <h3>💵 Total</h3><div class="hint">Gastou <b>${reais(x.c)}</b>, recebeu <b>${reais(x.p)}</b>, saldo <b class="${x.s < 0 ? "neg" : "pos"}">${reais(x.s)}</b>.${x.falta ? ` Falta o valor de ${x.falta} prêmio(s).` : ""}${APOSTAS.some(a => a.custoEst) ? " Apostas antigas entraram com o custo estimado pela tabela de preços." : ""}</div>` + tabelaDin("Loteria", porLot()) : '<div class="hint">Ainda não tem aposta salva.</div>')
+    + (TUDO().length ? `<h3>📅 Histórico por mês</h3><div class="hint">Média de ${reais(cent(x.c / Math.max(1, H.length)))} por mês${comOrc ? ` · passou do orçamento em ${estourou} de ${comOrc} mês(es)` : ""}. O prêmio entra no mês da aposta ou da compra.</div>${H.slice(0, 12).map(mesHtml).join("")}${H.length > 12 ? `<details id="mesVelhos"><summary class="mesMais">Meses mais antigos (${H.length - 12})</summary>${H.slice(12).map(mesHtml).join("")}</details>` : ""}
+      <h3>🎯 Quanto precisou gastar pra ganhar?</h3><ul class="aval">${frasesAval(TUDO()).map(f => `<li>${f}</li>`).join("")}</ul>
+      ${!APOSTAS.length ? "" : `<table class="gtab"><tr><th>Loteria</th><th>Teu gasto por aposta premiada</th><th>Pela matemática*</th></tr>${linhasAval().filter(l => l.tem).map(l => `<tr><td>${xe(GAMES[l.g].nome)}</td><td class="quebra">${l.v.g ? reais(l.v.media) : l.v.n ? "sem prêmio em " + reais(l.v.c) : "aguardando"}</td><td>${reais(l.mat)}</td></tr>`).join("")}</table>
+      <div class="hint">*Gasto médio com apostas simples até cair em qualquer faixa, mesmo a menor, que muitas vezes paga perto do preço da aposta. Ter gastado isso não quer dizer que o prêmio esteja perto: cada concurso começa do zero.</div>`}
+      <h3>💵 Total</h3><div class="hint">Gastou <b>${reais(x.c)}</b>, recebeu <b>${reais(x.p)}</b>, saldo <b class="${x.s < 0 ? "neg" : "pos"}">${reais(x.s)}</b>.${x.falta ? ` Falta o valor de ${x.falta} prêmio(s).` : ""}${APOSTAS.some(a => a.custoEst) ? " Apostas antigas entraram com o custo estimado pela tabela de preços." : ""}</div>` + tabelaDin("Loteria", porLot()) : '<div class="hint">Ainda não tem aposta salva nem gasto avulso.</div>')
     + `<div class="note">💰 Deixou de gastar: <b>${reais(eco)}</b> em ${pv.length} concurso(s) pulado(s).</div>`;
   abertos.forEach(id => { if ($(id)) $(id).open = true; });
 }
@@ -2836,10 +2923,41 @@ function camposDin(a){
   return d;
 }
 
+/* ---------- ranking: de cada R$ 1 apostado, quanto volta em média ---------- */
+/* de 50 concursos recentes de cada loteria: pot = combinações do prêmio principal; f/ch = faixa mais comum e a chance dela (serve pra estimar os jogos vendidos);
+   jogos = vendas de um concurso normal; men = quanto as faixas menores devolvem por jogo; esp = o mesmo no último concurso especial */
+const RANK = {"mega":{"pot":50063860,"f":3,"ch":0.0004287523974379922,"jogos":8045436,"men":0.5998,"esp":{"c":2955,"jogos":719098020,"men":0.1702,"min":500000000.0}},"lotofacil":{"pot":3268760,"f":5,"ch":0.08769380437841873,"jogos":5890051,"men":0.983,"esp":{"c":3780,"jogos":220348611,"men":0.5759,"min":100000000.0}},"quina":{"pot":24040016,"f":4,"ch":0.0280885836348861,"jogos":2944452,"men":0.4333,"esp":{"c":7051,"jogos":130104851,"men":0.4967,"min":150000000.0}},"lotomania":{"pot":11372636,"f":6,"ch":0.008897603795036239,"jogos":1617289,"men":0.683},"duplasena":{"pot":15890700,"f":4,"ch":0.01666886921281001,"jogos":1598699,"men":0.5345,"esp":{"c":2940,"jogos":46745642,"men":0.7179,"min":30000000.0}},"timemania":{"pot":26472637,"f":5,"ch":0.03463557527514889,"jogos":1043984,"men":0.7942},"diadesorte":{"pot":2629575,"f":5,"ch":0.08333333333333333,"jogos":805596,"men":0.5559},"maismilionaria":{"pot":238360500,"f":10,"ch":0.06834236377252104,"jogos":1628602,"men":1.3413}};
+/* jogos simples vendidos ≈ ganhadores da faixa mais comum ÷ chance dela */
+function jogosVendidos(j, g, d){
+  if (!d || !lerRateio(j, g, d)) return 0;
+  const p = (j.premiacoes || j.listaRateioPremio).find(x => Number(x.faixa) === RANK[g].f), n = p && Number(p.ganhadores ?? p.numeroDeGanhadores);
+  return n > 0 ? Math.round(n / RANK[g].ch) : 0;
+}
+function voltaDe(g){
+  const s = sinal(g); if (s.ok === null) return null;
+  const r = RANK[g], e = r.esp && (espDe(g, s.c) || s.v >= r.esp.min) ? r.esp : null, u = meta.ven[g];
+  const jogos = e ? e.jogos : u && u.c === ultimoDe(g) && u.j < 5 * r.jogos ? Math.max(u.j, r.jogos) : r.jogos;      // logo depois de um especial, a venda dele não vale de base
+  const lam = jogos / r.pot, princ = s.v / r.pot * (1 - Math.exp(-lam)) / lam, men = e ? e.men : r.men, preco = DIN.preco[g];      // (1−e^−λ)/λ = parte média do prêmio que sobra pra ti na divisão
+  return {g, c:s.c, v:s.v, d:meta.prox[g].d, jogos, lam, princ, men, esp:!!e, um:(princ + men) / preco, umMen:men / preco};
+}
+const ranking = () => Object.keys(GAMES).map(voltaDe).filter(Boolean).sort((a, b) => b.um - a.um);
+const milhoes = n => (n / 1e6).toLocaleString("pt-BR", {maximumFractionDigits:n < 1e7 ? 1 : 0}) + " mi";
+function renderRank(){
+  const R = ranking(), fora = Object.keys(GAMES).filter(g => !R.some(r => r.g === g)), hoje = new Date(); hoje.setHours(0, 0, 0, 0);
+  $("rankCont").textContent = R.length ? `(1º: ${GAMES[R[0].g].nome}, ${reais(cent(R[0].um))})` : "";
+  const ehHoje = r => { const d = dataObj(r.d); return !!d && d.getTime() === hoje.getTime(); };
+  $("rankLista").innerHTML = (R.length ? `<ol class="rank">${R.map((r, i) => `<li><button type="button" class="rankB" data-rg="${r.g}"><span class="mesT"><b>${i + 1}º ${xe(GAMES[r.g].nome)}${r.esp ? " ⭐" : ""}</b><b>${reais(cent(r.um))}</b></span>
+      <span class="barra"><i style="width:${Math.min(100, 100 * r.um).toFixed(1)}%"></i></span>
+      <span class="hint">Prêmio ${reaisCurto(r.v)}${r.d ? " · " + (ehHoje(r) ? "<b>é hoje</b>" : xe(r.d)) : ""} · uns ${milhoes(r.jogos)} jogos${r.lam >= 1 ? `, divide por ${r.lam.toLocaleString("pt-BR", {maximumFractionDigits:1})} em média` : ""}<br>Sem o prêmio principal: ${reais(cent(r.umMen))}</span></button></li>`).join("")}</ol>
+    <div class="note">${R[0].um < 1 ? "👉 <b>Nenhuma devolve o que custa.</b> O ranking só ajuda a escolher onde gastar o teu orçamento, não diz pra apostar mais." : "👉 Pela estimativa, alguma passou de R$ 1,00. Mesmo assim, quase toda essa média vem de um prêmio que quase ninguém ganha: o normal é perder o valor da aposta."}</div>` : "")
+    + (fora.length ? `<div class="hint">Sem prêmio estimado do próximo concurso: ${fora.map(g => xe(GAMES[g].nome)).join(", ")}. Atualiza os resultados com internet.</div>` : "");
+}
+$("rankLista").addEventListener("click", e => { const b = e.target.closest("[data-rg]"); if (b && b.dataset.rg !== state.game) trocar(b.dataset.rg); });
+
 /* ---------- .json de apostas ---------- */
 function carimboGeral(nome, ext){ const d = new Date(), p = n => String(n).padStart(2,"0"); proxSeq(); return `${p(state.exportSeq)}_${nome}_${p(d.getDate())}${p(d.getMonth()+1)}${d.getFullYear()}_${p(d.getHours())}${p(d.getMinutes())}.${ext}`; }
-const jsonApostas = () => JSON.stringify({app:"Palpites da Sorte", versao:1, exportadoEm:new Date().toISOString(), dinheiro:DIN, apostas:APOSTAS}, null, 1);
-$("apExp").onclick = () => { if (!APOSTAS.length){ toast("Ainda não tem aposta efetivada."); return; } baixar(carimboGeral("APOSTAS_PALPITES","json"), jsonApostas(), "application/json"); };
+const jsonApostas = () => JSON.stringify({app:"Palpites da Sorte", versao:1, exportadoEm:new Date().toISOString(), dinheiro:DIN, avulsos:AVULSOS, apostas:APOSTAS}, null, 1);
+$("apExp").onclick = () => { if (!TUDO().length){ toast("Ainda não tem aposta efetivada nem gasto avulso."); return; } baixar(carimboGeral("APOSTAS_PALPITES","json"), jsonApostas(), "application/json"); };
 $("apImp").onclick = () => $("arqJson").click();
 $("arqJson").onchange = async e => {
   const f = e.target.files[0]; e.target.value = ""; if (!f) return;
@@ -2847,6 +2965,7 @@ $("arqJson").onchange = async e => {
     const j = JSON.parse(await f.text()), lista = (Array.isArray(j) ? j : j.apostas);
     if (!Array.isArray(lista)) throw new Error("não achei a lista de apostas");
     if (j.dinheiro && !dinSalvo){ DIN = dinLimpo(j.dinheiro); renderDinCfg(); dinMudou(); }      // aparelho novo: traz junto preços, mínimos e orçamento
+    const nav = importarAv(j.avulsos);
     let novas = 0, ign = 0;
     lista.forEach(a => {
       if (!apOk(a)){ ign++; return; }
@@ -2855,7 +2974,7 @@ $("arqJson").onchange = async e => {
       novas++;
     });
     salvarApostas(); refazerChecks(); const c = conferirApostas();
-    toast(`${novas} aposta(s) importada(s)` + (ign ? `, ${ign} ignorada(s)` : "") + "."); anunciarConferencia(c);
+    toast(`${novas} aposta(s)${nav ? ` e ${nav} gasto(s) avulso(s)` : ""} importada(s)` + (ign ? `, ${ign} ignorada(s)` : "") + "."); anunciarConferencia(c);
   } catch(err){ toast("Não consegui importar: " + err.message); }
 };
 // salvar direto em um arquivo (só Chrome/Edge no computador)
@@ -2880,10 +2999,10 @@ function resumoRel(){ const L = linhasRel(), conf = L.filter(a => a.res).length;
 function htmlRel(){
   const {L, conf, aguard, pr} = resumoRel();
   let h = `<h1>Relatório de conferência das apostas</h1><div class="peq">Palpites da Sorte · gerado em ${agoraTxt()}</div>`;
-  if (!L.length) return h + "<p>Nenhuma aposta efetivada ainda.</p>";
+  if (!TUDO().length) return h + "<p>Nenhuma aposta efetivada nem gasto avulso ainda.</p>";
   h += `<p><b>${L.length}</b> aposta(s): ${conf} conferida(s), ${aguard} aguardando o resultado${conf ? `; ${pr} com faixa de prêmio` : ""}.</p>`;
-  { const x = somaDin(L), t = (tit, ls) => `<h2>Dinheiro por ${tit}</h2><table><thead><tr><th>${tit[0].toUpperCase() + tit.slice(1)}</th><th>Apostas</th><th>Gasto</th><th>Prêmio</th><th>Saldo</th></tr></thead><tbody>${ls.map(([n, a]) => { const y = somaDin(a); return `<tr><td>${xe(n)}</td><td>${a.length}</td><td>${reais(y.c)}</td><td>${reais(y.p)}</td><td>${reais(y.s)}</td></tr>`; }).join("")}</tbody></table>`;
-    h += `<p>Gasto: <b>${reais(x.c)}</b> · prêmios anotados: <b>${reais(x.p)}</b> · saldo: <b>${reais(x.s)}</b>${x.falta ? ` · falta anotar o prêmio de ${x.falta} aposta(s)` : ""}.</p>` + `<h2>Histórico por mês</h2><table><thead><tr><th>Mês</th><th>Apostas</th><th>Orçamento</th><th>Gasto</th><th>Prêmio</th><th>Saldo</th><th>Situação</th></tr></thead><tbody>${histMeses().map(m => `<tr><td>${mesNome(m.m)}</td><td>${m.L.length}</td><td>${m.o ? reais(m.o) : "—"}</td><td>${reais(m.c)}</td><td>${reais(m.p)}</td><td>${reais(m.s)}</td><td>${sitOrc(m)}</td></tr>`).join("")}</tbody></table>` + t("loteria", porLot()) + `<h2>Quanto precisou gastar pra ganhar</h2><p>${frasesAval(APOSTAS).join("<br>")}</p>`; }
+  { const x = somaDin(TUDO()), t = (tit, ls) => `<h2>Dinheiro por ${tit}</h2><table><thead><tr><th>${tit[0].toUpperCase() + tit.slice(1)}</th><th>Apostas</th><th>Gasto</th><th>Prêmio</th><th>Saldo</th></tr></thead><tbody>${ls.map(([n, a]) => { const y = somaDin(a); return `<tr><td>${xe(n)}</td><td>${a.length}</td><td>${reais(y.c)}</td><td>${reais(y.p)}</td><td>${reais(y.s)}</td></tr>`; }).join("")}</tbody></table>`;
+    h += `<p>Gasto: <b>${reais(x.c)}</b> · prêmios anotados: <b>${reais(x.p)}</b> · saldo: <b>${reais(x.s)}</b>${x.falta ? ` · falta anotar o prêmio de ${x.falta} aposta(s)` : ""}.</p>` + `<h2>Histórico por mês</h2><table><thead><tr><th>Mês</th><th>Lançamentos</th><th>Orçamento</th><th>Gasto</th><th>Prêmio</th><th>Saldo</th><th>Situação</th></tr></thead><tbody>${histMeses().map(m => `<tr><td>${mesNome(m.m)}</td><td>${m.L.length}</td><td>${m.o ? reais(m.o) : "—"}</td><td>${reais(m.c)}</td><td>${reais(m.p)}</td><td>${reais(m.s)}</td><td>${sitOrc(m)}</td></tr>`).join("")}</tbody></table>` + t("loteria", porLot()) + `<h2>Quanto precisou gastar pra ganhar</h2><p>${frasesAval(TUDO()).join("<br>")}</p>` + (AVULSOS.length ? `<h2>Gastos avulsos</h2><table><thead><tr><th>Data</th><th>Tipo</th><th>Descrição</th><th>Gasto</th><th>Resultado</th></tr></thead><tbody>${avOrd().map(a => `<tr><td>${avData(a)}</td><td>${AV_TIPOS[a.tipo]}</td><td>${xe(a.desc)}</td><td>${reais(a.custo)}</td><td>${avSit(a)}</td></tr>`).join("")}</tbody></table>` : ""); }
   h += placarHtml();
   Object.keys(GAMES).forEach(g => {
     const xs = L.filter(a => a.g === g); if (!xs.length) return;
@@ -2902,7 +3021,7 @@ function fecharRel(){ $("relOver").hidden = true; document.body.classList.remove
 $("apRel").onclick = abrirRel;
 $("relFechar").onclick = fecharRel;
 $("relPdf").onclick = () => imprimirPDF(carimboGeral("CONFERENCIA_APOSTAS", "pdf"));
-$("relXlsx").onclick = () => { if (!APOSTAS.length){ toast("Ainda não tem aposta efetivada."); return; } baixar(carimboGeral("CONFERENCIA_APOSTAS","xlsx"), gerarRelXlsx(), XLSX_MIME); };
+$("relXlsx").onclick = () => { if (!TUDO().length){ toast("Ainda não tem aposta efetivada nem gasto avulso."); return; } baixar(carimboGeral("CONFERENCIA_APOSTAS","xlsx"), gerarRelXlsx(), XLSX_MIME); };
 function gerarRelXlsx(){
   const {L, conf, aguard, pr} = resumoRel(), NS = 'xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"';
   const cs = (r, c, t, st) => `<c r="${colL(c)}${r}" s="${st || 0}" t="inlineStr"><is><t xml:space="preserve">${xe(t)}</t></is></c>`;
@@ -2920,15 +3039,17 @@ function gerarRelXlsx(){
   Object.keys(GAMES).forEach(g => { const xs = L.filter(a => a.g === g); if (!xs.length) return;
     r2 += `<row r="${k}">${cs(k,1,GAMES[g].nome)}${cn(k,2,xs.length)}${cn(k,3,xs.filter(a => a.res).length)}${cn(k,4,xs.filter(a => !a.res).length)}${cn(k,5,xs.filter(a => a.res && a.res.faixa).length)}</row>`; k++; });
   r2 += `<row r="${k}">${cs(k,1,"Total",1)}${cn(k,2,L.length,1)}${cn(k,3,conf,1)}${cn(k,4,aguard,1)}${cn(k,5,pr,1)}</row>`;
-  k += 2; r2 += `<row r="${k}">${cs(k,1,"Histórico por mês",2)}</row>`; k++; r2 += `<row r="${k}">${["Mês","Apostas","Gasto (R$)","Prêmio (R$)","Saldo (R$)","Orçamento (R$)","Situação"].map((t, i) => cs(k, i + 1, t, 1)).join("")}</row>`; k++;
+  k += 2; r2 += `<row r="${k}">${cs(k,1,"Histórico por mês",2)}</row>`; k++; r2 += `<row r="${k}">${["Mês","Lançamentos","Gasto (R$)","Prêmio (R$)","Saldo (R$)","Orçamento (R$)","Situação"].map((t, i) => cs(k, i + 1, t, 1)).join("")}</row>`; k++;
   histMeses().forEach(m => { r2 += `<row r="${k}">${cs(k,1,mesNome(m.m))}${cn(k,2,m.L.length)}${cn(k,3,m.c,3)}${cn(k,4,m.p,3)}<c r="E${k}" s="3"><f>D${k}-C${k}</f><v>${m.s}</v></c>${m.o ? cn(k,6,m.o,3) : cs(k,6,"")}${cs(k,7,sitOrc(m))}</row>`; k++; });
-  k += 1; r2 += `<row r="${k}">${cs(k,1,"Quanto precisou gastar pra ganhar",2)}</row>`; k++; frasesAval(APOSTAS).forEach(f => { r2 += `<row r="${k}">${cs(k,1,f)}</row>`; k++; });
+  k += 1; r2 += `<row r="${k}">${cs(k,1,"Quanto precisou gastar pra ganhar",2)}</row>`; k++; frasesAval(TUDO()).forEach(f => { r2 += `<row r="${k}">${cs(k,1,f)}</row>`; k++; });
   r2 += `<row r="${k}">${["Loteria","Conferidas","Premiadas","Gasto por aposta premiada (R$)","Pela matemática (R$)"].map((t, i) => cs(k, i + 1, t, 1)).join("")}</row>`; k++;
   linhasAval().filter(l => l.tem).forEach(l => { r2 += `<row r="${k}">${cs(k,1,GAMES[l.g].nome)}${cn(k,2,l.v.n)}${cn(k,3,l.v.g)}${l.v.g ? cn(k,4,l.v.media,3) : cs(k,4,"")}${cn(k,5,l.mat,3)}</row>`; k++; });
   [["Dinheiro por loteria", "Loteria", porLot()]].forEach(([tit, cab1, ls]) => {
     k += 2; r2 += `<row r="${k}">${cs(k,1,tit,2)}</row>`; k++; r2 += `<row r="${k}">${[cab1,"Apostas","Gasto (R$)","Prêmio (R$)","Saldo (R$)"].map((t, i) => cs(k, i + 1, t, 1)).join("")}</row>`; k++;
     ls.forEach(([n, a]) => { const y = somaDin(a); r2 += `<row r="${k}">${cs(k,1,n)}${cn(k,2,a.length)}${cn(k,3,y.c,3)}${cn(k,4,y.p,3)}<c r="E${k}" s="3"><f>D${k}-C${k}</f><v>${y.s}</v></c></row>`; k++; });
   });
+  if (AVULSOS.length){ k += 2; r2 += `<row r="${k}">${cs(k,1,"Gastos avulsos",2)}</row>`; k++; r2 += `<row r="${k}">${["Tipo","Data","Gasto (R$)","Prêmio (R$)","Saldo (R$)","Descrição"].map((t, i) => cs(k, i + 1, t, 1)).join("")}</row>`; k++;
+    avOrd().forEach(a => { r2 += `<row r="${k}">${cs(k,1,AV_TIPOS[a.tipo])}${cs(k,2,avData(a))}${cn(k,3,a.custo,3)}${a.premio != null ? cn(k,4,a.premio,3) : cs(k,4,"")}<c r="E${k}" s="3"><f>N(D${k})-C${k}</f><v>${cent((a.premio || 0) - a.custo)}</v></c>${cs(k,6,a.desc)}</row>`; k++; }); }
   { const P = placarDados(); if (P.length){ k += 2; r2 += `<row r="${k}">${cs(k,1,"Placar por estratégia (apostas conferidas)",2)}</row>`; k++;
     r2 += `<row r="${k}">${["Estratégia","Apostas","Média de acertos","Esperado ao acaso","Com faixa de prêmio"].map((t, i) => cs(k, i + 1, t, 1)).join("")}</row>`; k++;
     P.forEach(p => { r2 += `<row r="${k}">${cs(k,1,p.nome)}${cn(k,2,p.n)}${cn(k,3,+(p.h / p.n).toFixed(3))}${cn(k,4,+(p.e / p.n).toFixed(3))}${cn(k,5,p.pr)}</row>`; k++; }); } }
@@ -3482,7 +3603,7 @@ $("cqCard").addEventListener("toggle", () => { if ($("cqCard").open && !$("cqOut
 try { bmRender(); } catch(e){}
 try { cqRender(); } catch(e){}
 
-carregarBase(); carregarApostas(); renderDinCfg();
+carregarBase(); carregarApostas(); renderDinCfg(); renderAv();
 montarAbas(); atualizarAbas(); trocar("mega"); ajustarManual(); renderApostas(); anunciarConferencia(conferirApostas());
 telaPronta = true; if (navigator.onLine !== false) atualizarTodos(true);
 </script>

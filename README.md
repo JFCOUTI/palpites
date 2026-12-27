@@ -25,7 +25,7 @@ PARTE 2 - INSTALAR NO IPHONE
  4. Abra pelo icone do trevo. Ele abre em tela cheia e funciona sem internet.
 
 ATUALIZAR A BASE DA LOTERIA
- - Toque em "Atualizar da CAIXA". Se o iPhone/servidor bloquear a busca (CORS), use
+ - Toque em "Atualizar resultados". Se o iPhone/servidor bloquear a busca (CORS), use
    "Importar planilha" (o seletor de arquivos do iPhone abre normalmente).
 
 ATUALIZAR O APP (quando houver versao nova)

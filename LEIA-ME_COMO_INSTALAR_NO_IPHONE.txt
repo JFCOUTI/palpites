@@ -25,7 +25,7 @@ PARTE 2 - INSTALAR NO IPHONE
  4. Abra pelo icone do trevo. Ele abre em tela cheia e funciona sem internet.
 
 ATUALIZAR A BASE DA LOTERIA
- - Toque em "Atualizar da CAIXA". Se o iPhone/servidor bloquear a busca (CORS), use
+ - Toque em "Atualizar resultados". Se o iPhone/servidor bloquear a busca (CORS), use
    "Importar planilha" (o seletor de arquivos do iPhone abre normalmente).
 
 ATUALIZAR O APP (quando houver versao nova)
@@ -67,3 +67,10 @@ ATUALIZAR UMA VERSAO JA PUBLICADA (versao 3: com a Mistura de estrategias)
 
 === NOVIDADES DA VERSAO 8 (v26) ===
 - Correcao da atualizacao online da Timemania. Atualize: envie index.html e sw.js para o GitHub.
+
+
+=== NOVIDADES DA VERSAO 39 ===
+- Painel "Ultimo resultado" com as dezenas do ultimo concurso, procuradas em ate 7 fontes.
+- Historico das 8 loterias ja vem no app; a atualizacao interrompida continua de onde parou.
+- Correcoes: 15 pontos na Lotomania contam como premio; trevos entram na conferencia da +Milionaria.
+- Para atualizar: abra o app com internet, feche e abra de novo.

@@ -88,3 +88,9 @@ ATUALIZAR UMA VERSAO JA PUBLICADA (versao 3: com a Mistura de estrategias)
 - Gasto avulso: bolao, raspadinha, Loteca e outros entram no orcamento e no historico.
 - Ranking "De cada R$ 1, quanto volta?": compara as loterias pelo retorno medio estimado.
 - Para atualizar: exporte as apostas (.json) por garantia, abra o app com internet, feche e abra de novo.
+
+
+=== NOVIDADES DA VERSAO 44 ===
+- Criterio ajustavel: quanto queres que volte de cada R$ 1. O sinal e o premio minimo saem dele.
+- A conta matematica aparece passo a passo, com os numeros da loteria aberta.
+- Para atualizar: exporte as apostas (.json) por garantia, abra o app com internet, feche e abra de novo.

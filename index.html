@@ -257,7 +257,9 @@ html.grande .mode{gap:14px}
 .mesD{border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin:6px 0;background:var(--bg)}.mesD summary{cursor:pointer;list-style:none}.mesD summary::-webkit-details-marker{display:none}
 .mesT{display:flex;justify-content:space-between;gap:8px;font-size:.92rem}.mesD .barra{height:8px;margin-top:6px}.mesD .hint{margin-top:8px}#avLista .dinAp label{flex-basis:100px}.avForm label{flex:1 1 125px}.avForm .avLarga{flex-basis:100%}.avForm .din{height:42px}
 .rank{list-style:none;margin:10px 0 0;padding:0}.rankB{display:block;width:100%;text-align:left;font:inherit;color:inherit;cursor:pointer;border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin:6px 0;background:var(--bg)}
-.rankB .barra{height:8px;margin:6px 0}.rankB .hint{display:block;margin:0}
+.rankB .barra{height:8px;margin:6px 0}.alvoB{position:relative;overflow:visible!important}.alvoB i{border-radius:8px}.alvoB u{position:absolute;top:-3px;width:2px;height:14px;background:var(--ink)}
+.crit{margin-top:10px;padding:10px 12px;border-radius:10px;background:var(--soft)}.critL{display:flex;align-items:center;gap:8px;margin:8px 0}.critL input[type=range]{flex:1;min-width:0;accent-color:#1f9d6b;height:32px}.critL .din{width:84px;flex:none;text-align:center}.crit [aria-pressed=true]{outline:2px solid #1f9d6b}
+.fmlG,.fml{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.8rem;overflow-wrap:anywhere;line-height:1.5}.fmlG{margin:8px 0;padding:8px 10px;border-left:3px solid #1f9d6b;background:var(--soft);border-radius:6px}.fml{color:var(--muted)}.fml.num{color:var(--ink)}.passos{padding-left:20px;font-size:.92rem}.passos li{margin:10px 0}.rankB .hint{display:block;margin:0}
 @media print{#rankCard{display:none}}
 .mesMais{cursor:pointer;font-weight:700;margin:8px 0}
 .aval{margin:6px 0 10px;padding-left:20px;font-size:.92rem;line-height:1.5}.aval li{margin:3px 0}
@@ -343,11 +345,16 @@ input[data-data].bad{border-color:#e5484d !important;box-shadow:0 0 0 1px #e5484
   <section class="card ult" id="ultCard" aria-live="polite"></section>
   <details class="card" id="rankCard">
     <summary style="font-size:1.05rem;font-weight:700">📊 De cada R$ 1, quanto volta? <span id="rankCont"></span></summary>
-    <div class="hint" style="margin-top:8px">Ranking dos próximos concursos: quanto cada R$ 1,00 apostado devolve em média, contando o tamanho do prêmio, a chance, a divisão com outros ganhadores e as faixas menores. A barra cheia seria R$ 1,00. Toca numa loteria pra abrir ela.</div>
+    <div class="crit"><label for="alvoRS"><b>🎯 Quero que volte, de cada R$ 1,00:</b></label>
+      <div class="critL"><input id="alvoFaixa" type="range" min="0.05" max="1.5" step="0.05" aria-label="Quanto quero que volte de cada R$ 1"><span>R$</span><input id="alvoRS" class="din" inputmode="decimal"></div>
+      <div class="btns" id="alvoBts"><button class="b" type="button" data-alvo="0.2">0,20</button><button class="b" type="button" data-alvo="0.4">0,40</button><button class="b" type="button" data-alvo="0.6">0,60</button><button class="b" type="button" data-alvo="1">1,00</button></div>
+      <div class="hint" id="alvoTxt"></div></div>
+    <div class="hint" style="margin-top:10px">Ranking dos próximos concursos pela média que volta. A barra cheia é R$ 1,00 e o risco marca o teu critério: passou do risco, 🟢. Toca numa loteria pra abrir ela.</div>
     <div id="rankLista"></div>
-    <details style="margin-top:10px"><summary style="cursor:pointer;font-weight:700">Como a conta é feita</summary>
-      <div class="hint">É estimativa. As faixas menores são a média de uns 50 concursos recentes. Os jogos vendidos saem do número de ganhadores do último concurso; nos especiais (⭐), do especial anterior. Se venderem mais ou menos do que isso, a divisão muda. Usa o preço que está em “💰 Dinheiro das apostas” e o prêmio que as fontes informam.</div>
+    <details id="contaCard" style="margin-top:12px"><summary style="cursor:pointer;font-weight:700">🧮 A conta matemática: <span id="contaNome"></span></summary>
+      <div id="contaBox"></div>
     </details>
+  </details>
   </details>
   <div class="esp" id="espBox" hidden></div>
 
@@ -636,8 +643,8 @@ input[data-data].bad{border-color:#e5484d !important;box-shadow:0 0 0 1px #e5484
       <div id="avLista"></div>
     </details>
     <div id="dinRes" class="dinRol"></div>
-    <details style="margin-top:12px"><summary style="cursor:pointer;font-weight:700">⚙️ Preços e prêmio mínimo de cada loteria</summary>
-      <div class="hint">O sinal fica 🟢 quando o prêmio estimado chega no teu mínimo e 🔴 quando fica abaixo. Os mínimos originais são o preço da aposta × as combinações, sem contar as faixas menores nem a divisão do prêmio com outros ganhadores. Os preços são da aposta simples, de dezembro de 2026: se a CAIXA mudar, corrige aqui. As apostas já salvas não mudam.</div>
+    <details style="margin-top:12px"><summary style="cursor:pointer;font-weight:700">⚙️ Preços das apostas</summary>
+      <div class="hint">Os preços são da aposta simples, de dezembro de 2026: se a CAIXA mudar, corrige aqui. As apostas já salvas não mudam. O prêmio mínimo sai do teu critério, em “📊 De cada R$ 1, quanto volta?”.</div>
       <div id="dinCfg" class="dinRol"></div>
       <button class="link" type="button" id="dinPad">↺ Voltar aos valores originais</button>
     </details>
@@ -2462,7 +2469,7 @@ function extraUlt(d){
   return a.join(" · ");
 }
 const bolasUlt = (n, p) => `<div class="balls${p ? " small" : ""}">${n.map(v => `<span class="ball fixed">${pad(v)}</span>`).join("")}</div>`;
-function renderUlt(){
+function renderUlt(){ renderConta();
   const box = $("ultCard"); if (!box) return;
   const g = state.game, cfg = GAMES[g], h = HIST[g].ultimos, u = h[h.length - 1], buscando = buscandoG === g, aberto = [...box.querySelectorAll("details[open]")].map(d => d.id);
   if (!u){ box.innerHTML = `<h2>🎱 Último resultado · ${xe(cfg.nome)}</h2><div class="hint">Ainda não tem resultado na base. Toca em “🔄 Atualizar resultados”.</div>`; return; }
@@ -2629,12 +2636,13 @@ function linhasRel(){
 /* ---------- dinheiro: preço, prêmio mínimo, teto do mês, prêmio recebido ---------- */
 const DIN_KEY = "palpites_dinheiro_v1";
 const PRECO_PAD = {mega:6, lotofacil:3.5, quina:3, lotomania:3, duplasena:3, diadesorte:2.5, timemania:3.5, maismilionaria:6};      // aposta simples, conferido em 27/12/2026
-const MIN_PAD = {mega:300e6, lotofacil:11.4e6, quina:72e6, lotomania:34e6, duplasena:48e6, diadesorte:6.6e6, timemania:93e6, maismilionaria:1430e6};      // preço × combinações, arredondado
+const ALVO_PAD = .4;      // quanto quero que volte de cada R$ 1
 const numOk = v => typeof v === "number" && isFinite(v) && v >= 0;
 function dinLimpo(o){
-  const r = {preco:Object.assign({}, PRECO_PAD), min:Object.assign({}, MIN_PAD), teto:0, orc:{}, pulos:[]};
+  const r = {preco:Object.assign({}, PRECO_PAD), alvo:ALVO_PAD, teto:0, orc:{}, pulos:[]};
   if (!o || typeof o !== "object") return r;
-  Object.keys(GAMES).forEach(g => { if (o.preco && numOk(o.preco[g]) && o.preco[g] > 0) r.preco[g] = o.preco[g]; if (o.min && numOk(o.min[g])) r.min[g] = o.min[g]; });
+  Object.keys(GAMES).forEach(g => { if (o.preco && numOk(o.preco[g]) && o.preco[g] > 0) r.preco[g] = o.preco[g]; });
+  if (numOk(o.alvo) && o.alvo >= .01 && o.alvo <= 5) r.alvo = o.alvo;
   if (numOk(o.teto)) r.teto = o.teto;
   if (o.orc && typeof o.orc === "object") Object.keys(o.orc).forEach(m => { if (/^\d{4}-(0[1-9]|1[0-2])$/.test(m) && numOk(o.orc[m])) r.orc[m] = o.orc[m]; });
   if (Array.isArray(o.pulos)) r.pulos = o.pulos.filter(p => p && GAMES[p.g] && Number.isInteger(p.c) && p.c > 0 && numOk(p.v)).map(p => ({g:p.g, c:p.c, v:p.v}));
@@ -2666,15 +2674,16 @@ const mesNome = m => m ? MESES[+m.slice(5) - 1].slice(0, 3).toLowerCase() + "/" 
 const gastoMes = () => { const m = mesDe(new Date()); return cent(TUDO().reduce((t, a) => t + (mesDe(a.criada) === m ? a.custo || 0 : 0), 0)); };
 /* sinal do prêmio do próximo concurso: vale só o critério de quem joga, não diz se compensa */
 function sinal(g, alvo){
-  const p = meta.prox[g], hoje = new Date(); hoje.setHours(0, 0, 0, 0);
-  if (!p || !(p.c > ultimoDe(g)) || !(p.v > 0) || (alvo && alvo !== p.c) || (dataObj(p.d) && dataObj(p.d) < hoje)) return {i:"⚪", ok:null, txt:"Ainda não sei o prêmio estimado deste concurso. Atualiza os resultados com internet."};
-  const ok = p.v >= DIN.min[g];
-  return {i:ok ? "🟢" : "🔴", ok, c:p.c, v:p.v, txt:ok ? `Prêmio de ${reaisCurto(p.v)}: passou do teu mínimo (${reaisCurto(DIN.min[g])}).` : `Prêmio de ${reaisCurto(p.v)}: abaixo do teu mínimo (${reaisCurto(DIN.min[g])}). Guarda o dinheiro.`};
+  const x = contaDe(g);
+  if (!x.p || (alvo && alvo !== x.c)) return {i:"⚪", ok:null, txt:"Ainda não sei o prêmio estimado deste concurso. Atualiza os resultados com internet."};
+  const ok = x.v >= x.min;
+  return {i:ok ? "🟢" : "🔴", ok, c:x.c, v:x.v, txt:`De cada R$ 1, volta ${reaisBaixo(x.um)} em média. Tu pediste ${reais(DIN.alvo)}.${ok ? "" : " Guarda o dinheiro."}`,
+    det:`Prêmio de ${reaisCurto(x.v)} · mínimo pro teu critério: ${minTxt(x)}.`};
 }
 const pulosVale = () => DIN.pulos.filter(p => !APOSTAS.some(a => a.g === p.g && a.alvo === p.c));      // se apostou no concurso, não economizou
 function sinalHtml(g){
   const s = sinal(g), pulou = s.c && DIN.pulos.some(p => p.g === g && p.c === s.c), apostou = s.c && APOSTAS.some(a => a.g === g && a.alvo === s.c);
-  return `<div class="sinal ${s.ok === null ? "" : s.ok ? "sim" : "nao"}">${s.i} <b>${s.txt}</b>${s.ok ? '<div class="hint">Isso é só o teu critério: não quer dizer que a aposta compense.</div>' : ""}${(v => v ? `<div class="hint">📊 De cada R$ 1,00 apostado, volta em média ${reais(cent(v.um))}.</div>` : "")(voltaDe(g))}${s.ok === false && !apostou ? `<div class="btns"><button class="b" type="button" data-u="pular">${pulou ? "✅ Pulei o " + s.c + " (tocar desfaz)" : "💰 Pular o " + s.c + " e guardar " + reais(DIN.preco[g])}</button></div>` : ""}</div>`;
+  return `<div class="sinal ${s.ok === null ? "" : s.ok ? "sim" : "nao"}">${s.i} <b>${s.txt}</b>${s.det ? `<div class="hint">${s.det}${s.ok ? " Verde é só o teu critério, não quer dizer lucro." : ""}</div>` : ""}${s.ok === false && !apostou ? `<div class="btns"><button class="b" type="button" data-u="pular">${pulou ? "✅ Pulei o " + s.c + " (tocar desfaz)" : "💰 Pular o " + s.c + " e guardar " + reais(DIN.preco[g])}</button></div>` : ""}</div>`;
 }
 function tetoHtml(extra){
   const g = gastoMes(), t = DIN.teto; if (!t) return "";
@@ -2890,17 +2899,17 @@ function renderDin(){
 }
 function renderDinCfg(){
   $("dinTeto").value = DIN.teto ? paraCampo(DIN.teto) : "";
-  $("dinCfg").innerHTML = `<table class="gtab cfg"><tr><th>Loteria</th><th>Simples (R$)</th><th>Prêmio mínimo (R$)</th></tr>${Object.keys(GAMES).map(g => `<tr><td>${xe(GAMES[g].nome)}</td><td><input class="din" inputmode="decimal" data-din="preco" data-g="${g}" value="${paraCampo(DIN.preco[g])}" aria-label="Preço da ${xe(GAMES[g].nome)}"></td><td><input class="din" inputmode="decimal" data-din="min" data-g="${g}" value="${paraCampo(DIN.min[g])}" aria-label="Prêmio mínimo da ${xe(GAMES[g].nome)}"></td></tr>`).join("")}</table>`;
+  $("dinCfg").innerHTML = `<table class="gtab cfg"><tr><th>Loteria</th><th>Simples (R$)</th><th>Prêmio mínimo</th></tr>${Object.keys(GAMES).map(g => `<tr><td>${xe(GAMES[g].nome)}</td><td><input class="din" inputmode="decimal" data-din="preco" data-g="${g}" value="${paraCampo(DIN.preco[g])}" aria-label="Preço da ${xe(GAMES[g].nome)}"></td><td>${minTxt(contaDe(g))}</td></tr>`).join("")}</table>`;
 }
 function dinMudou(){ salvarDin(); renderDin(); renderUlt(); atualizarAbas(); atualizarOdds(); custoResultado(); }
 $("dinCard").addEventListener("change", e => {
   const el = e.target; if (!el.matches("input")) return;
   const v = lerReais(el.value), tp = el.id === "dinTeto" ? "teto" : el.dataset.din; if (!tp) return;
-  if (Number.isNaN(v) || (tp === "preco" && !v) || (tp === "min" && v === null)){ toast("Valor inválido: usa, por exemplo, 3,50 ou 300.000.000."); renderDinCfg(); return; }
-  if (tp === "teto"){ DIN.teto = v || 0; marcarOrc(); } else DIN[tp][el.dataset.g] = v;
+  if (Number.isNaN(v) || (tp === "preco" && !v)){ toast("Valor inválido: usa, por exemplo, 3,50."); renderDinCfg(); return; }
+  if (tp === "teto"){ DIN.teto = v || 0; marcarOrc(); } else DIN[tp][el.dataset.g] = v; renderAlvo();
   renderDinCfg(); dinMudou(); toast("Guardado!");
 });
-$("dinPad").onclick = () => { DIN.preco = Object.assign({}, PRECO_PAD); DIN.min = Object.assign({}, MIN_PAD); renderDinCfg(); dinMudou(); toast("Voltou pros valores originais."); };
+$("dinPad").onclick = () => { DIN.preco = Object.assign({}, PRECO_PAD); DIN.alvo = ALVO_PAD; renderAlvo(); renderDinCfg(); dinMudou(); toast("Voltou pros valores originais."); };
 $("ultCard").addEventListener("click", e => {
   if (!e.target.closest('[data-u="pular"]')) return;
   const g = state.game, s = sinal(g); if (!s.c) return;
@@ -2923,6 +2932,59 @@ function camposDin(a){
   return d;
 }
 
+/* ---------- critério: quanto quero que volte de cada R$ 1 ---------- */
+const reaisBaixo = v => reais(Math.floor(v * 100 + 1e-9) / 100);      // arredonda pra baixo: 0,399 nunca aparece como 0,40 com sinal vermelho
+const fmtN = (v, n) => v.toLocaleString("pt-BR", {minimumFractionDigits:n, maximumFractionDigits:n});
+const parteDe = lam => (1 - Math.exp(-lam)) / lam;      // média do pedaço do prêmio que sobra pra ti na divisão
+/* prêmio do próximo concurso, se ainda vale */
+function proxPremio(g){
+  const p = meta.prox[g], hoje = new Date(); hoje.setHours(0, 0, 0, 0);
+  return !p || !(p.c > ultimoDe(g)) || !(p.v > 0) || (dataObj(p.d) && dataObj(p.d) < hoje) ? null : p;
+}
+/* tudo que entra na conta de uma loteria; sem prêmio conhecido, usa um concurso normal e devolve só o mínimo */
+function contaDe(g){
+  const p = proxPremio(g), r = RANK[g], e = r.esp && p && (espDe(g, p.c) || p.v >= r.esp.min) ? r.esp : null, u = meta.ven[g], preco = DIN.preco[g];
+  const jogos = e ? e.jogos : u && u.c === ultimoDe(g) && u.j < 5 * r.jogos ? Math.max(u.j, r.jogos) : r.jogos;      // logo depois de um especial, a venda dele não vale de base
+  const lam = jogos / r.pot, parte = parteDe(lam), men = e ? e.men : r.men, falta = DIN.alvo * preco - men, min = falta > 0 ? falta * r.pot / parte : 0;
+  const princ = p ? p.v / r.pot * parte : 0;
+  return {g, p, c:p && p.c, v:p ? p.v : 0, d:p ? p.d : "", pot:r.pot, jogos, lam, parte, men, preco, esp:!!e, falta, min, princ, um:(princ + men) / preco, umMen:men / preco};
+}
+const minTxt = x => x.min > 0 ? reaisCurto(x.min) : "qualquer prêmio";
+function mudarAlvo(v){
+  if (v === null || !(v >= .01 && v <= 5)){ toast("Usa um valor entre 0,01 e 5,00. Por exemplo: 0,40."); renderAlvo(); return; }
+  DIN.alvo = v; renderAlvo(); renderDinCfg(); dinMudou();
+}
+function renderAlvo(){
+  const a = DIN.alvo, perde = cent(1 - a);
+  if (document.activeElement !== $("alvoFaixa")) $("alvoFaixa").value = Math.min(1.5, a);
+  $("alvoRS").value = fmtN(a, 2);
+  document.querySelectorAll("[data-alvo]").forEach(b => b.setAttribute("aria-pressed", String(+b.dataset.alvo === a)));
+  $("alvoTxt").innerHTML = perde > 0 ? `Aceitas perder em média <b>${reais(perde)}</b> de cada R$ 1,00${DIN.teto ? `: com o orçamento de ${reais(DIN.teto)}, uns <b>${reais(cent(perde * DIN.teto))}</b> por mês` : ""}.` : "Só dá verde quando a média empata ou passa do que a aposta custa. É raro.";
+}
+$("alvoFaixa").addEventListener("input", e => mudarAlvo(cent(+e.target.value)));
+$("alvoRS").addEventListener("change", e => mudarAlvo(lerReais(e.target.value)));
+$("alvoBts").addEventListener("click", e => { const b = e.target.closest("[data-alvo]"); if (b) mudarAlvo(+b.dataset.alvo); });
+
+/* a conta aberta, com os números da loteria escolhida */
+function renderConta(){
+  const box = $("contaBox"); if (!box) return;
+  const x = contaDe(state.game), n0 = v => fmtN(v, 0), a = DIN.alvo, passa = x.p && x.v >= x.min;
+  $("contaNome").textContent = GAMES[x.g].nome + (x.esp ? " (especial)" : "");
+  const passo = (t, f, c) => `<li><b>${t}</b><div class="fml">${f}</div><div class="fml num">${c}</div></li>`;
+  box.innerHTML = `<div class="fmlG">volta de cada R$ 1 = (prêmio ÷ combinações × parte + faixas menores) ÷ preço</div>
+    <div class="fmlG">prêmio mínimo = (critério × preço − faixas menores) × combinações ÷ parte</div>
+    <ol class="passos">
+    ${passo("Ganhadores esperados (G)", "jogos vendidos ÷ combinações", `${n0(x.jogos)} ÷ ${n0(x.pot)} = <b>${fmtN(x.lam, 4)}</b>`)}
+    ${passo("Parte do prêmio que sobra na divisão", "(1 − e<sup>−G</sup>) ÷ G", `(1 − e<sup>−${fmtN(x.lam, 4)}</sup>) ÷ ${fmtN(x.lam, 4)} = <b>${fmtN(x.parte, 4)}</b>`)}
+    ${passo("Faixas menores, por jogo", "soma de (chance × valor pago) de cada faixa", `${x.esp ? "no especial anterior" : "média de 50 concursos"} = <b>R$ ${fmtN(x.men, 4)}</b>`)}
+    ${x.p ? passo("Prêmio principal, por jogo", "prêmio ÷ combinações × parte", `${n0(x.v)} ÷ ${n0(x.pot)} × ${fmtN(x.parte, 4)} = <b>R$ ${fmtN(x.princ, 4)}</b>`)
+        + passo("Volta de cada R$ 1", "(principal + menores) ÷ preço", `(${fmtN(x.princ, 4)} + ${fmtN(x.men, 4)}) ÷ ${fmtN(x.preco, 2)} = <b>R$ ${fmtN(x.um, 4)}</b>`) : ""}
+    ${passo("Prêmio mínimo pro teu critério", "(critério × preço − menores) × combinações ÷ parte", x.min > 0 ? `(${fmtN(a, 2)} × ${fmtN(x.preco, 2)} − ${fmtN(x.men, 4)}) × ${n0(x.pot)} ÷ ${fmtN(x.parte, 4)} = <b>${reaisCurto(x.min)}</b>` : `${fmtN(a, 2)} × ${fmtN(x.preco, 2)} = ${fmtN(a * x.preco, 2)}, e só as faixas menores já dão ${fmtN(x.men, 4)}: <b>passa com qualquer prêmio</b>`)}
+    </ol>
+    <div class="note">${x.p ? `${passa ? "🟢" : "🔴"} Prêmio de ${reaisCurto(x.v)} ${passa ? "≥" : "&lt;"} mínimo de ${x.min > 0 ? reaisCurto(x.min) : "R$ 0"}, ou seja: volta ${reaisBaixo(x.um)}, e tu pediste ${reais(a)}.` : "⚪ Sem o prêmio do próximo concurso, só dá pra calcular o mínimo."}</div>
+    <div class="hint">Combinações: quantas apostas simples diferentes existem (a chance é 1 em ${n0(x.pot)}). Jogos vendidos: ganhadores da faixa mais comum ÷ a chance dela. “e” é a constante 2,71828. É estimativa: se venderem mais jogos, a divisão aumenta e o mínimo sobe.</div>`;
+}
+
 /* ---------- ranking: de cada R$ 1 apostado, quanto volta em média ---------- */
 /* de 50 concursos recentes de cada loteria: pot = combinações do prêmio principal; f/ch = faixa mais comum e a chance dela (serve pra estimar os jogos vendidos);
    jogos = vendas de um concurso normal; men = quanto as faixas menores devolvem por jogo; esp = o mesmo no último concurso especial */
@@ -2933,25 +2995,20 @@ function jogosVendidos(j, g, d){
   const p = (j.premiacoes || j.listaRateioPremio).find(x => Number(x.faixa) === RANK[g].f), n = p && Number(p.ganhadores ?? p.numeroDeGanhadores);
   return n > 0 ? Math.round(n / RANK[g].ch) : 0;
 }
-function voltaDe(g){
-  const s = sinal(g); if (s.ok === null) return null;
-  const r = RANK[g], e = r.esp && (espDe(g, s.c) || s.v >= r.esp.min) ? r.esp : null, u = meta.ven[g];
-  const jogos = e ? e.jogos : u && u.c === ultimoDe(g) && u.j < 5 * r.jogos ? Math.max(u.j, r.jogos) : r.jogos;      // logo depois de um especial, a venda dele não vale de base
-  const lam = jogos / r.pot, princ = s.v / r.pot * (1 - Math.exp(-lam)) / lam, men = e ? e.men : r.men, preco = DIN.preco[g];      // (1−e^−λ)/λ = parte média do prêmio que sobra pra ti na divisão
-  return {g, c:s.c, v:s.v, d:meta.prox[g].d, jogos, lam, princ, men, esp:!!e, um:(princ + men) / preco, umMen:men / preco};
-}
-const ranking = () => Object.keys(GAMES).map(voltaDe).filter(Boolean).sort((a, b) => b.um - a.um);
+const ranking = () => Object.keys(GAMES).map(contaDe).filter(x => x.p).sort((a, b) => b.um - a.um);
 const milhoes = n => (n / 1e6).toLocaleString("pt-BR", {maximumFractionDigits:n < 1e7 ? 1 : 0}) + " mi";
 function renderRank(){
   const R = ranking(), fora = Object.keys(GAMES).filter(g => !R.some(r => r.g === g)), hoje = new Date(); hoje.setHours(0, 0, 0, 0);
-  $("rankCont").textContent = R.length ? `(1º: ${GAMES[R[0].g].nome}, ${reais(cent(R[0].um))})` : "";
+  renderConta();
+  $("rankCont").textContent = R.length ? `(1º: ${GAMES[R[0].g].nome}, ${reaisBaixo(R[0].um)})` : "";
   const ehHoje = r => { const d = dataObj(r.d); return !!d && d.getTime() === hoje.getTime(); };
-  $("rankLista").innerHTML = (R.length ? `<ol class="rank">${R.map((r, i) => `<li><button type="button" class="rankB" data-rg="${r.g}"><span class="mesT"><b>${i + 1}º ${xe(GAMES[r.g].nome)}${r.esp ? " ⭐" : ""}</b><b>${reais(cent(r.um))}</b></span>
-      <span class="barra"><i style="width:${Math.min(100, 100 * r.um).toFixed(1)}%"></i></span>
-      <span class="hint">Prêmio ${reaisCurto(r.v)}${r.d ? " · " + (ehHoje(r) ? "<b>é hoje</b>" : xe(r.d)) : ""} · uns ${milhoes(r.jogos)} jogos${r.lam >= 1 ? `, divide por ${r.lam.toLocaleString("pt-BR", {maximumFractionDigits:1})} em média` : ""}<br>Sem o prêmio principal: ${reais(cent(r.umMen))}</span></button></li>`).join("")}</ol>
+  $("rankLista").innerHTML = (R.length ? `<ol class="rank">${R.map((r, i) => `<li><button type="button" class="rankB" data-rg="${r.g}"><span class="mesT"><b>${i + 1}º ${xe(GAMES[r.g].nome)}${r.esp ? " ⭐" : ""}</b><b>${r.v >= r.min ? "🟢" : "🔴"} ${reaisBaixo(r.um)}</b></span>
+      <span class="barra alvoB"><i style="width:${Math.min(100, 100 * r.um).toFixed(1)}%"></i><u style="left:${Math.min(99.4, 100 * DIN.alvo).toFixed(1)}%"></u></span>
+      <span class="hint">Prêmio ${reaisCurto(r.v)}${r.d ? " · " + (ehHoje(r) ? "<b>é hoje</b>" : xe(r.d)) : ""} · uns ${milhoes(r.jogos)} jogos${r.lam >= 1 ? `, divide por ${r.lam.toLocaleString("pt-BR", {maximumFractionDigits:1})} em média` : ""}<br>Mínimo pro teu critério: <b>${minTxt(r)}</b> · sem o principal, volta ${reaisBaixo(r.umMen)}</span></button></li>`).join("")}</ol>
     <div class="note">${R[0].um < 1 ? "👉 <b>Nenhuma devolve o que custa.</b> O ranking só ajuda a escolher onde gastar o teu orçamento, não diz pra apostar mais." : "👉 Pela estimativa, alguma passou de R$ 1,00. Mesmo assim, quase toda essa média vem de um prêmio que quase ninguém ganha: o normal é perder o valor da aposta."}</div>` : "")
     + (fora.length ? `<div class="hint">Sem prêmio estimado do próximo concurso: ${fora.map(g => xe(GAMES[g].nome)).join(", ")}. Atualiza os resultados com internet.</div>` : "");
 }
+document.querySelector("#contaCard").addEventListener("toggle", renderConta);
 $("rankLista").addEventListener("click", e => { const b = e.target.closest("[data-rg]"); if (b && b.dataset.rg !== state.game) trocar(b.dataset.rg); });
 
 /* ---------- .json de apostas ---------- */
@@ -2964,7 +3021,7 @@ $("arqJson").onchange = async e => {
   try {
     const j = JSON.parse(await f.text()), lista = (Array.isArray(j) ? j : j.apostas);
     if (!Array.isArray(lista)) throw new Error("não achei a lista de apostas");
-    if (j.dinheiro && !dinSalvo){ DIN = dinLimpo(j.dinheiro); renderDinCfg(); dinMudou(); }      // aparelho novo: traz junto preços, mínimos e orçamento
+    if (j.dinheiro && !dinSalvo){ DIN = dinLimpo(j.dinheiro); renderAlvo(); renderDinCfg(); dinMudou(); }      // aparelho novo: traz junto preços, critério e orçamento
     const nav = importarAv(j.avulsos);
     let novas = 0, ign = 0;
     lista.forEach(a => {
@@ -3603,7 +3660,7 @@ $("cqCard").addEventListener("toggle", () => { if ($("cqCard").open && !$("cqOut
 try { bmRender(); } catch(e){}
 try { cqRender(); } catch(e){}
 
-carregarBase(); carregarApostas(); renderDinCfg(); renderAv();
+carregarBase(); carregarApostas(); renderAlvo(); renderDinCfg(); renderAv();
 montarAbas(); atualizarAbas(); trocar("mega"); ajustarManual(); renderApostas(); anunciarConferencia(conferirApostas());
 telaPronta = true; if (navigator.onLine !== false) atualizarTodos(true);
 </script>

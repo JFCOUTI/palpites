@@ -74,3 +74,11 @@ ATUALIZAR UMA VERSAO JA PUBLICADA (versao 3: com a Mistura de estrategias)
 - Historico das 8 loterias ja vem no app; a atualizacao interrompida continua de onde parou.
 - Correcoes: 15 pontos na Lotomania contam como premio; trevos entram na conferencia da +Milionaria.
 - Para atualizar: abra o app com internet, feche e abra de novo.
+
+
+=== NOVIDADES DAS VERSOES 40 E 41 ===
+- Custo de cada aposta, premio minimo por loteria (sinal verde/vermelho) e orcamento mensal.
+- Historico de gastos por mes e "Quanto precisou gastar pra ganhar?".
+- O premio e buscado e lancado sozinho quando sai o resultado (precisa de internet).
+- Mes de Sorte e Time do Coracao entram na conferencia.
+- Para atualizar: exporte as apostas (.json) por garantia, abra o app com internet, feche e abra de novo.

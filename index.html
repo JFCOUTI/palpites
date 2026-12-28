@@ -395,7 +395,7 @@ input[data-data].bad{border-color:#e5484d !important;box-shadow:0 0 0 1px #e5484
     <datalist id="timesList"></datalist>
 
     <label class="f" style="margin-top:16px">Como montar os jogos?</label>
-    <div class="hint selLeg"><b>🎯 Tem lógica</b> · <b>🎲 Só diversão</b> · <b>⚠️ Repete dezenas</b> (os jogos ficam parecidos entre si). Nenhum selo quer dizer mais chance de acertar: nisso, todas empatam.</div>
+    <div class="hint selLeg"><b>🎯 Tem lógica</b> · <b>🎲 Só diversão</b> · <b>⚠️ Repete dezenas</b> (os jogos ficam parecidos entre si). Nenhum selo quer dizer mais chance de acertar: nisso, todas empatam. O app lembra a última que tu escolheste.</div>
     <div class="modes">
       <label class="mode"><input type="radio" name="modo" value="antimultidao" checked>
         <div><b>Anti-multidão (recomendada)</b><span>Não muda a chance de ganhar, mas tenta mudar o quanto tu leva se ganhar: o prêmio é dividido entre os ganhadores, e a maioria joga datas de aniversário (até 31), sequências e desenhos no volante. Aqui ficam só jogos que fogem desses padrões.</span></div></label>
@@ -2015,6 +2015,22 @@ document.querySelectorAll("input[name=modo]").forEach(r => r.addEventListener("c
 $("mxDig").addEventListener("change", renderDig);
 $("mxTodas").onclick = () => { document.querySelectorAll("#mixPanel input[type=checkbox]").forEach(c => c.checked = true); $("mxFrac").value = "sorteia"; renderDig(); };
 $("mxNenhuma").onclick = () => { document.querySelectorAll("#mixPanel input[type=checkbox]").forEach(c => c.checked = false); $("mxFrac").value = ""; renderDig(); };
+/* guarda neste aparelho a última estratégia e a mistura do Equilibrado */
+const EST_KEY = "palpites_estrategia_v1", MIX_IDS = ["mxMult","mxAmp","mxDig","mxFib","mxQuentes","mxFreq","mxSkips","mxGrid"];
+function salvarEstr(){
+  try { localStorage.setItem(EST_KEY, JSON.stringify({modo:document.querySelector("input[name=modo]:checked").value, mix:MIX_IDS.filter(i => $(i).checked), frac:$("mxFrac").value})); } catch(e){}
+}
+function restaurarEstr(){
+  let o = null; try { o = JSON.parse(localStorage.getItem(EST_KEY) || "null"); } catch(e){}
+  if (!o || typeof o !== "object") return;
+  if (Array.isArray(o.mix)) MIX_IDS.forEach(i => { $(i).checked = o.mix.includes(i); });
+  if ([...$("mxFrac").options].some(x => x.value === o.frac)) $("mxFrac").value = o.frac;
+  const m = [...document.querySelectorAll("input[name=modo]")].find(x => x.value === o.modo);
+  if (m){ m.checked = true; m.dispatchEvent(new Event("change", {bubbles:true})); }      // abre os painéis da estratégia
+}
+document.querySelectorAll("input[name=modo]").forEach(x => x.addEventListener("change", salvarEstr));
+$("mixPanel").addEventListener("change", salvarEstr);
+$("mxTodas").addEventListener("click", salvarEstr); $("mxNenhuma").addEventListener("click", salvarEstr);
 renderMix(); renderFec(true);
 $("digAuto").onclick = () => { state.digMan = false; renderDig(); };
 
@@ -3761,7 +3777,7 @@ try { cqRender(); } catch(e){}
 
 carregarBase(); carregarApostas(); renderAlvo(); renderDinCfg(); renderAv();
 montarAbas(); atualizarAbas(); trocar("mega"); ajustarManual(); renderApostas(); anunciarConferencia(conferirApostas());
-telaPronta = true; if (navigator.onLine !== false) atualizarTodos(true);
+restaurarEstr(); telaPronta = true; if (navigator.onLine !== false) atualizarTodos(true);
 </script>
 <script>
 /* Tamanho ajustavel: A- / A+ (niveis 0 a 5). Nivel 0 = original. No app Android o padrao e 3. A escolha fica guardada. */

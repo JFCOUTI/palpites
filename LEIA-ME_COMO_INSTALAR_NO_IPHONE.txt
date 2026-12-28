@@ -112,3 +112,8 @@ ATUALIZAR UMA VERSAO JA PUBLICADA (versao 3: com a Mistura de estrategias)
 - Anti-multidao passa a ser a recomendada e ja vem marcada.
 - Fractais escolhem todas as dezenas por igual.
 - Para atualizar: exporte as apostas (.json) por garantia, abra o app com internet, feche e abra de novo.
+
+
+=== NOVIDADES DA VERSAO 48 ===
+- O app lembra a ultima estrategia escolhida e a mistura do Equilibrado.
+- Para atualizar: exporte as apostas (.json) por garantia, abra o app com internet, feche e abra de novo.

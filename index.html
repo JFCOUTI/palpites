@@ -261,6 +261,7 @@ html.grande .mode{gap:14px}
 .crit{margin-top:10px;padding:10px 12px;border-radius:10px;background:var(--soft)}.critL{display:flex;align-items:center;gap:8px;margin:8px 0}.critL input[type=range]{flex:1;min-width:0;accent-color:#1f9d6b;height:32px}.critL .din{width:84px;flex:none;text-align:center}.crit [aria-pressed=true]{outline:2px solid #1f9d6b}
 .fmlG,.fml{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.8rem;overflow-wrap:anywhere;line-height:1.5}.fmlG{margin:8px 0;padding:8px 10px;border-left:3px solid #1f9d6b;background:var(--soft);border-radius:6px}.fml{color:var(--muted)}.fml.num{color:var(--ink)}.passos{padding-left:20px;font-size:.92rem}.passos li{margin:10px 0}.rankB .hint{display:block;margin:0}
 @media print{#rankCard{display:none}}
+.quando{font-size:.8rem;color:var(--muted);margin-top:4px}.acum{margin:8px 0}.acum .barra{height:10px;margin-top:6px}.acum .hint{margin-top:4px}.orcM{display:flex;align-items:center;gap:8px;margin:8px 0;font-size:.85rem;font-weight:600}.orcM .din{width:110px;flex:none}
 .mesMais{cursor:pointer;font-weight:700;margin:8px 0}
 .aval{margin:6px 0 10px;padding-left:20px;font-size:.92rem;line-height:1.5}.aval li{margin:3px 0}
 .barra{display:block;height:14px;border-radius:8px;background:var(--line);overflow:hidden;margin-top:12px}.barra i{display:block;height:100%;background:#1f9d6b}.barra i.quase{background:#d4a514}.barra i.ruim{background:#c0392b}
@@ -1724,6 +1725,7 @@ async function rodarBacktest(){
 
 /* ---------- tela ---------- */
 function mostrar(relaxados, pedidos){
+  state.geradoEm = new Date().toISOString();
   const g = state.game, cfg = GAMES[g], lista = $("lista");
   lista.innerHTML = "";
   const px = proximoDe(g), es = (state.espSel === g && ESPECIAIS[g] && ESPECIAIS[g].c) ? ESPECIAIS[g] : null;
@@ -1739,6 +1741,7 @@ function mostrar(relaxados, pedidos){
     const balls = document.createElement("div"); balls.className = "balls" + (jogo.length > 20 ? " small" : "");
     jogo.forEach(v => { const b = document.createElement("span"); b.className = "ball" + ((state.fix.has(v) || v === state.chave) ? " fixed" : ""); b.dataset.v = v; b.textContent = pad(v); balls.appendChild(b); });
     d.appendChild(top); d.appendChild(balls);
+    { const q = document.createElement("div"); q.className = "quando"; q.textContent = "🕒 Gerado em " + dhTxt(state.geradoEm); d.appendChild(q); }
     const ex = state.exJ && state.exJ[i];
     if (ex){ const e = document.createElement("div"); e.className = "extra"; e.textContent = ex.rot + ": " + ex.txt; d.appendChild(e); }
     const mxM = state.modo === "antimultidao" || (state.mix && state.mix.multidao), mxA = state.modo === "amplitude" || (state.mix && state.mix.amp), mxD = state.modo === "digitos" || (state.mix && state.mix.dig), mxF = state.modo === "fibonacci" || (state.mix && state.mix.fib);
@@ -2112,6 +2115,12 @@ function carregarBase(){
     const s = JSON.parse(localStorage.getItem(LS_KEY) || "null");
     if (s){ meta.quando = s.q || null; Object.entries(s.prox || {}).forEach(([g, p]) => { if (p && GAMES[g] && (!meta.prox[g] || p.c >= meta.prox[g].c)) meta.prox[g] = p; }); meta.sem = s.sem || {}; meta.conf = s.conf || {}; Object.keys(GAMES).forEach(g => { const v = s.ven && s.ven[g]; if (v && Number.isInteger(v.c) && v.j > 0 && isFinite(v.j)) meta.ven[g] = {c:v.c, j:v.j}; if (s.fx && Array.isArray(s.fx[g])) meta.fx[g] = s.fx[g].filter(x => fxOk(g, x)).slice(-80); }); Object.keys(GAMES).forEach(g => mesclar(g, s[g] || [])); }
   } catch(e){}
+}
+/* data e hora no relógio do aparelho */
+function dhTxt(t){ const d = new Date(t), p = n => String(n).padStart(2, "0"); return !t || isNaN(d) ? "" : `${p(d.getDate())}/${p(d.getMonth()+1)}/${d.getFullYear()} ${p(d.getHours())}:${p(d.getMinutes())}`; }
+function quandoTxt(a){
+  const g = dhTxt(a.gerada), c = dhTxt(a.criada); if (a.origem === "manual" || a.origem === "foto") return c ? "Registrada em " + c : "";
+  return g ? "Gerada em " + g + (c && c !== g ? " · salva em " + c : "") : c ? "Salva em " + c : "";
 }
 function agoraTxt(){ const d = new Date(), p = n => String(n).padStart(2,"0"); return `${p(d.getDate())}/${p(d.getMonth()+1)}/${d.getFullYear()} ${p(d.getHours())}:${p(d.getMinutes())}`; }
 function atualizarSemRep(){
@@ -2548,7 +2557,7 @@ function alternarAposta(i, marcar){
   if (marcar){
     if (idx < 0){
       const px = proximoDe(g), ex = state.exJ && state.exJ[i] ? {rot:state.exJ[i].rot, txt:state.exJ[i].txt} : null;
-      APOSTAS.push({id:Date.now().toString(36) + Math.random().toString(36).slice(2,6), g, n, ex, alvo, dataAlvo:(espDe(g, alvo) ? espData(g, alvo) : (px.c === alvo ? px.d : "")), esp:espDe(g, alvo), origem:"app", estr:state.estr || "", estrDet:String(state.notaModo || "").slice(0, 900), criada:new Date().toISOString(), modo:String(state.notaModo || "").split(".")[0].slice(0,70), res:null});
+      APOSTAS.push({id:Date.now().toString(36) + Math.random().toString(36).slice(2,6), g, n, ex, alvo, dataAlvo:(espDe(g, alvo) ? espData(g, alvo) : (px.c === alvo ? px.d : "")), esp:espDe(g, alvo), gerada:state.geradoEm, origem:"app", estr:state.estr || "", estrDet:String(state.notaModo || "").slice(0, 900), criada:new Date().toISOString(), modo:String(state.notaModo || "").split(".")[0].slice(0,70), res:null});
     }
     toast("Aposta salva e guardada!");
   } else if (idx >= 0){ APOSTAS.splice(idx, 1); toast("Aposta removida."); }
@@ -2619,6 +2628,7 @@ function renderApostas(){
     const rm = document.createElement("button"); rm.className = "b"; rm.type = "button"; rm.textContent = "Remover";
     rm.onclick = () => { if (!rm.dataset.ok){ rm.dataset.ok = "1"; rm.textContent = "Apagar também do histórico?"; setTimeout(() => { delete rm.dataset.ok; rm.textContent = "Remover"; }, 5000); return; } APOSTAS = APOSTAS.filter(x => x.id !== a.id); salvarApostas(); refazerChecks(); };
     top.appendChild(rm); d.appendChild(top);
+    { const q = document.createElement("div"), t = quandoTxt(a); q.className = "quando"; if (t){ q.textContent = "🕒 " + t; d.appendChild(q); } }
     { const tg = top.querySelector(".estrTag"); if (tg){ const dt = document.createElement("div"); dt.className = "estrDet"; dt.hidden = true; dt.textContent = a.estrDet || a.estr; tg.onclick = () => { dt.hidden = !dt.hidden; }; tg.onkeydown = e => { if (e.key === "Enter" || e.key === " "){ e.preventDefault(); dt.hidden = !dt.hidden; } }; d.appendChild(dt); } }
     const balls = document.createElement("div"); balls.className = "balls small";
     a.n.forEach(v => { const b = document.createElement("span"); b.className = "ball" + (((s1 && s1.has(v)) || (s2 && s2.has(v))) ? " hit" : ""); b.textContent = pad(v); balls.appendChild(b); });
@@ -2695,7 +2705,7 @@ function custoResultado(){
   const box = $("custoRes"); if (!box || !state.jogos.length) return;
   const g = state.game, alvo = parseInt($("alvoInp").value, 10), cs = state.jogos.map((n, i) => custoDe({g, n, ex:state.exJ && state.exJ[i]})), tot = cent(cs.reduce((a, b) => a + b, 0)), s = sinal(g, alvo);
   const novos = cent(cs.reduce((t, c, i) => t + (apostaExiste(i) ? 0 : c), 0));
-  box.innerHTML = `💵 <b>Custo: ${reais(tot)}</b>${cs.length > 1 ? ` (${cs.length} jogos de ${reais(cs[0])})` : ""}<br>${s.i} ${s.txt}${DIN.teto ? "<br>" + tetoHtml(novos) : ""}`;
+  box.innerHTML = `💵 <b>Custo: ${reais(tot)}</b>${cs.length > 1 ? ` (${cs.length} jogos de ${reais(cs[0])})` : ""}<br>${s.i} ${s.txt}${DIN.teto ? "<br>" + tetoHtml(novos) + (A => A.n > 1 ? `<br>📚 Acumulado de ${A.n} meses: ${reais(cent(A.c + novos))} de ${reais(A.o)}.` : "")(acumulado(histMeses())) : ""}`;
 }
 let gastoAnt = null;
 function completarCusto(estimado){ APOSTAS.forEach(a => { if (!numOk(a.custo)){ a.custo = custoDe(a); if (estimado) a.custoEst = true; } }); }
@@ -2850,12 +2860,16 @@ function orcDe(m){ if (m === mesAtual()) return DIN.teto; const k = Object.keys(
 function marcarOrc(){ DIN.orc[mesAtual()] = DIN.teto; }      // guarda o orçamento que valia em cada mês
 if (dinSalvo && DIN.orc[mesAtual()] !== DIN.teto){ marcarOrc(); salvarDin(); }
 function mesesTodos(){
-  const ms = TUDO().map(a => mesDe(a.criada)).filter(Boolean).sort(), out = []; if (!ms.length) return out;
+  const ms = TUDO().map(a => mesDe(a.criada)).filter(Boolean).concat(Object.keys(DIN.orc).filter(m => DIN.orc[m] > 0 && m <= mesAtual())).sort(), out = []; if (!ms.length) return out;
   let [y, m] = ms[0].split("-").map(Number); const fim = ms[ms.length - 1] > mesAtual() ? ms[ms.length - 1] : mesAtual();
   for (let i = 0; i < 600; i++){ const k = y + "-" + String(m).padStart(2, "0"); out.push(k); if (k >= fim) break; if (++m > 12){ m = 1; y++; } }
   return out.reverse();
 }
-function histMeses(){ return mesesTodos().map(m => { const L = TUDO().filter(a => mesDe(a.criada) === m); return Object.assign({m, L, o:orcDe(m)}, somaDin(L)); }); }
+function histMeses(){
+  const H = mesesTodos().map(m => { const L = TUDO().filter(a => mesDe(a.criada) === m); return Object.assign({m, L, o:orcDe(m)}, somaDin(L)); });
+  let ac = 0, ao = 0; for (let i = H.length - 1; i >= 0; i--){ if (H[i].o){ ac = cent(ac + H[i].c); ao = cent(ao + H[i].o); } H[i].ac = ac; H[i].ao = ao; }      // acumulado até cada mês
+  return H;
+}
 const sitOrc = x => !x.o ? "sem orçamento" : x.c > x.o ? "passou " + reais(cent(x.c - x.o)) : "dentro";
 /* chance de uma aposta simples cair em alguma faixa de prêmio */
 function chancePremio(g){
@@ -2880,17 +2894,36 @@ function frasesAval(L){
   return r;
 }
 const linhasAval = () => Object.keys(GAMES).map(g => { const L = APOSTAS.filter(a => a.g === g), v = avaliar(L); return {g, tem:L.length > 0, v, mat:cent(DIN.preco[g] / chancePremio(g))}; });
+/* ---------- acumulado: soma dos orçamentos e dos gastos, só dos meses que tiveram orçamento ---------- */
+function acumulado(H){ const C = H.filter(x => x.o); return {n:C.length, o:cent(C.reduce((t, x) => t + x.o, 0)), c:cent(C.reduce((t, x) => t + x.c, 0)), fora:cent(H.reduce((t, x) => t + (x.o ? 0 : x.c), 0)), ini:C.length ? C[C.length - 1].m : "", tot:cent(H.reduce((t, x) => t + x.c, 0))}; }
+function acumLinha(tit, a){
+  if (!a.n) return `<div class="acum"><span class="mesT"><b>${tit}</b><span>${reais(a.tot)}</span></span><div class="hint">Nenhum mês com orçamento ainda. Pra comparar, abre um mês do histórico e bota o orçamento dele.</div></div>`;
+  const passou = a.c > a.o, pc = Math.min(100, 100 * a.c / a.o);
+  return `<div class="acum"><span class="mesT"><b>${tit}</b><span>${reais(a.c)} de ${reais(a.o)} ${passou ? "⛔" : "✅"}</span></span><span class="barra"><i class="${passou ? "ruim" : a.c >= .8 * a.o ? "quase" : ""}" style="width:${pc.toFixed(1)}%"></i></span>
+    <div class="hint">${a.n} ${a.n === 1 ? "mês" : "meses"} com orçamento · ${passou ? "passou " + reais(cent(a.c - a.o)) : "gastou " + reais(cent(a.o - a.c)) + " a menos do que o previsto"}${a.fora ? ` · fora da conta: ${reais(a.fora)} de meses sem orçamento` : ""}</div></div>`;
+}
+function acumHtml(H){
+  const ano = mesAtual().slice(0, 4), HA = H.filter(x => x.m.slice(0, 4) === ano), so1 = HA.length === H.length;
+  return `<h3>📚 Acumulado</h3>${acumLinha("Ano de " + ano, acumulado(HA))}${so1 ? "" : acumLinha("Desde " + mesNome(H[H.length - 1].m), acumulado(H))}
+    <div class="hint">O orçamento acumulado soma os meses que tiveram orçamento, contando o atual inteiro. O que sobrou de um mês não aumenta o limite do outro: quem manda é o orçamento do mês.</div>`;
+}
+/* muda o orçamento de um mês que já passou, sem mexer nos seguintes */
+function orcPassado(m, v){
+  let [y, k] = m.split("-").map(Number); if (++k > 12){ k = 1; y++; } const prox = y + "-" + String(k).padStart(2, "0");
+  if (prox < mesAtual() && DIN.orc[prox] === undefined) DIN.orc[prox] = orcDe(prox);
+  DIN.orc[m] = v; dinMudou();
+}
 function mesHtml(x){
   const pc = x.o ? Math.min(100, 100 * x.c / x.o) : 0, passou = x.o && x.c > x.o;
   return `<details class="mesD" id="mes${x.m}"><summary><span class="mesT"><b>${mesNome(x.m)}</b><span>${reais(x.c)}${x.o ? " de " + reais(x.o) : ""} ${x.o ? passou ? "⛔" : "✅" : ""}</span></span>${x.o ? `<span class="barra"><i class="${passou ? "ruim" : x.c >= .8 * x.o ? "quase" : ""}" style="width:${pc.toFixed(1)}%"></i></span>` : ""}</summary>
-    <div class="hint">${x.L.length} lançamento(s) · prêmio ${reais(x.p)} · saldo <b class="${x.s < 0 ? "neg" : "pos"}">${reais(x.s)}</b> · ${sitOrc(x)}</div>${x.L.length ? tabelaDin("Loteria", porTipo(x.L)) : ""}</details>`;
+    <div class="hint">${x.L.length} lançamento(s) · prêmio ${reais(x.p)} · saldo <b class="${x.s < 0 ? "neg" : "pos"}">${reais(x.s)}</b> · ${sitOrc(x)}${x.ao ? `<br>Acumulado até aqui: ${reais(x.ac)} de ${reais(x.ao)}` : ""}</div>${x.m < mesAtual() ? `<label class="orcM">Orçamento deste mês (R$) <input class="din" inputmode="decimal" data-orcm="${x.m}" value="${x.o ? paraCampo(x.o) : ""}" placeholder="sem"></label>` : ""}${x.L.length ? tabelaDin("Loteria", porTipo(x.L)) : ""}</details>`;
 }
 function renderDin(){
   const g = gastoMes(), x = somaDin(TUDO()), pv = pulosVale(), eco = cent(pv.reduce((t, p) => t + p.v, 0)), H = histMeses(), t = DIN.teto, box = $("dinRes"), abertos = new Set([...box.querySelectorAll("details[open]")].map(d => d.id));
   $("dinCont").textContent = `(mês: ${reais(g)}${t ? " de " + reais(t) : ""})`;
   const estourou = H.filter(m => m.o && m.c > m.o).length, comOrc = H.filter(m => m.o).length;
   box.innerHTML = (t ? `<div class="barra"><i class="${g > t ? "ruim" : g >= .8 * t ? "quase" : ""}" style="width:${Math.min(100, 100 * g / t).toFixed(1)}%"></i></div><div class="hint">${tetoHtml(0)}${g < t ? ` Sobram ${reais(cent(t - g))}.` : ""}</div>` : '<div class="hint">Sem orçamento definido. Bota um valor aí em cima: é o que mais protege o bolso.</div>')
-    + (TUDO().length ? `<h3>📅 Histórico por mês</h3><div class="hint">Média de ${reais(cent(x.c / Math.max(1, H.length)))} por mês${comOrc ? ` · passou do orçamento em ${estourou} de ${comOrc} mês(es)` : ""}. O prêmio entra no mês da aposta ou da compra.</div>${H.slice(0, 12).map(mesHtml).join("")}${H.length > 12 ? `<details id="mesVelhos"><summary class="mesMais">Meses mais antigos (${H.length - 12})</summary>${H.slice(12).map(mesHtml).join("")}</details>` : ""}
+    + (TUDO().length ? `${acumHtml(H)}<h3>📅 Histórico por mês</h3><div class="hint">Média de ${reais(cent(x.c / Math.max(1, H.length)))} por mês${comOrc ? ` · passou do orçamento em ${estourou} de ${comOrc} mês(es)` : ""}. O prêmio entra no mês da aposta ou da compra.</div>${H.slice(0, 12).map(mesHtml).join("")}${H.length > 12 ? `<details id="mesVelhos"><summary class="mesMais">Meses mais antigos (${H.length - 12})</summary>${H.slice(12).map(mesHtml).join("")}</details>` : ""}
       <h3>🎯 Quanto precisou gastar pra ganhar?</h3><ul class="aval">${frasesAval(TUDO()).map(f => `<li>${f}</li>`).join("")}</ul>
       ${!APOSTAS.length ? "" : `<table class="gtab"><tr><th>Loteria</th><th>Teu gasto por aposta premiada</th><th>Pela matemática*</th></tr>${linhasAval().filter(l => l.tem).map(l => `<tr><td>${xe(GAMES[l.g].nome)}</td><td class="quebra">${l.v.g ? reais(l.v.media) : l.v.n ? "sem prêmio em " + reais(l.v.c) : "aguardando"}</td><td>${reais(l.mat)}</td></tr>`).join("")}</table>
       <div class="hint">*Gasto médio com apostas simples até cair em qualquer faixa, mesmo a menor, que muitas vezes paga perto do preço da aposta. Ter gastado isso não quer dizer que o prêmio esteja perto: cada concurso começa do zero.</div>`}
@@ -2905,6 +2938,7 @@ function renderDinCfg(){
 function dinMudou(){ salvarDin(); renderDin(); renderUlt(); atualizarAbas(); atualizarOdds(); custoResultado(); }
 $("dinCard").addEventListener("change", e => {
   const el = e.target; if (!el.matches("input")) return;
+  if (el.dataset.orcm){ const w = lerReais(el.value); if (Number.isNaN(w)){ toast("Valor inválido: usa, por exemplo, 50."); renderDin(); return; } orcPassado(el.dataset.orcm, w || 0); toast("Guardado!"); return; }
   const v = lerReais(el.value), tp = el.id === "dinTeto" ? "teto" : el.dataset.din; if (!tp) return;
   if (Number.isNaN(v) || (tp === "preco" && !v)){ toast("Valor inválido: usa, por exemplo, 3,50."); renderDinCfg(); return; }
   if (tp === "teto"){ DIN.teto = v || 0; marcarOrc(); } else DIN[tp][el.dataset.g] = v; renderAlvo();
@@ -3055,7 +3089,7 @@ $("arqJson").onchange = async e => {
     lista.forEach(a => {
       if (!apOk(a)){ ign++; return; }
       if (APOSTAS.some(x => x.id === a.id || chaveAp(x.g, x.n, x.alvo) === chaveAp(a.g, a.n, a.alvo))){ return; }
-      APOSTAS.push({id:String(a.id || Date.now().toString(36) + Math.random().toString(36).slice(2,6)), g:a.g, n:a.n, ex:a.ex || null, alvo:a.alvo, dataAlvo:a.dataAlvo || "", criada:a.criada || new Date().toISOString(), origem:a.origem || "", esp:a.esp || "", estr:a.estr || "", estrDet:a.estrDet || "", modo:a.modo || "", res:resOk(a.res) ? a.res : null, custo:numOk(a.custo) ? a.custo : undefined, custoEst:a.custoEst || !numOk(a.custo) || undefined, premio:numOk(a.premio) ? a.premio : null, premioAuto:numOk(a.premio) && a.premioAuto === true || undefined, premioDet:a.premioAuto === true ? String(a.premioDet || "").slice(0, 400) : undefined});
+      APOSTAS.push({id:String(a.id || Date.now().toString(36) + Math.random().toString(36).slice(2,6)), g:a.g, n:a.n, ex:a.ex || null, alvo:a.alvo, dataAlvo:a.dataAlvo || "", criada:a.criada || new Date().toISOString(), gerada:dhTxt(a.gerada) ? String(a.gerada) : undefined, origem:a.origem || "", esp:a.esp || "", estr:a.estr || "", estrDet:a.estrDet || "", modo:a.modo || "", res:resOk(a.res) ? a.res : null, custo:numOk(a.custo) ? a.custo : undefined, custoEst:a.custoEst || !numOk(a.custo) || undefined, premio:numOk(a.premio) ? a.premio : null, premioAuto:numOk(a.premio) && a.premioAuto === true || undefined, premioDet:a.premioAuto === true ? String(a.premioDet || "").slice(0, 400) : undefined});
       novas++;
     });
     salvarApostas(); refazerChecks(); const c = conferirApostas();
@@ -3087,7 +3121,7 @@ function htmlRel(){
   if (!TUDO().length) return h + "<p>Nenhuma aposta efetivada nem gasto avulso ainda.</p>";
   h += `<p><b>${L.length}</b> aposta(s): ${conf} conferida(s), ${aguard} aguardando o resultado${conf ? `; ${pr} com faixa de prêmio` : ""}.</p>`;
   { const x = somaDin(TUDO()), t = (tit, ls) => `<h2>Dinheiro por ${tit}</h2><table><thead><tr><th>${tit[0].toUpperCase() + tit.slice(1)}</th><th>Apostas</th><th>Gasto</th><th>Prêmio</th><th>Saldo</th></tr></thead><tbody>${ls.map(([n, a]) => { const y = somaDin(a); return `<tr><td>${xe(n)}</td><td>${a.length}</td><td>${reais(y.c)}</td><td>${reais(y.p)}</td><td>${reais(y.s)}</td></tr>`; }).join("")}</tbody></table>`;
-    h += `<p>Gasto: <b>${reais(x.c)}</b> · prêmios anotados: <b>${reais(x.p)}</b> · saldo: <b>${reais(x.s)}</b>${x.falta ? ` · falta anotar o prêmio de ${x.falta} aposta(s)` : ""}.</p>` + `<h2>Histórico por mês</h2><table><thead><tr><th>Mês</th><th>Lançamentos</th><th>Orçamento</th><th>Gasto</th><th>Prêmio</th><th>Saldo</th><th>Situação</th></tr></thead><tbody>${histMeses().map(m => `<tr><td>${mesNome(m.m)}</td><td>${m.L.length}</td><td>${m.o ? reais(m.o) : "—"}</td><td>${reais(m.c)}</td><td>${reais(m.p)}</td><td>${reais(m.s)}</td><td>${sitOrc(m)}</td></tr>`).join("")}</tbody></table>` + t("loteria", porLot()) + `<h2>Quanto precisou gastar pra ganhar</h2><p>${frasesAval(TUDO()).join("<br>")}</p>` + (AVULSOS.length ? `<h2>Gastos avulsos</h2><table><thead><tr><th>Data</th><th>Tipo</th><th>Descrição</th><th>Gasto</th><th>Resultado</th></tr></thead><tbody>${avOrd().map(a => `<tr><td>${avData(a)}</td><td>${AV_TIPOS[a.tipo]}</td><td>${xe(a.desc)}</td><td>${reais(a.custo)}</td><td>${avSit(a)}</td></tr>`).join("")}</tbody></table>` : ""); }
+    h += `<p>Gasto: <b>${reais(x.c)}</b> · prêmios anotados: <b>${reais(x.p)}</b> · saldo: <b>${reais(x.s)}</b>${x.falta ? ` · falta anotar o prêmio de ${x.falta} aposta(s)` : ""}.</p>` + `<h2>Histórico por mês</h2><table><thead><tr><th>Mês</th><th>Lançamentos</th><th>Orçamento</th><th>Gasto</th><th>Prêmio</th><th>Saldo</th><th>Situação</th><th>Acumulado</th></tr></thead><tbody>${histMeses().map(m => `<tr><td>${mesNome(m.m)}</td><td>${m.L.length}</td><td>${m.o ? reais(m.o) : "—"}</td><td>${reais(m.c)}</td><td>${reais(m.p)}</td><td>${reais(m.s)}</td><td>${sitOrc(m)}</td><td>${m.ao ? reais(m.ac) + " de " + reais(m.ao) : "—"}</td></tr>`).join("")}</tbody></table>` + t("loteria", porLot()) + `<h2>Quanto precisou gastar pra ganhar</h2><p>${frasesAval(TUDO()).join("<br>")}</p>` + (AVULSOS.length ? `<h2>Gastos avulsos</h2><table><thead><tr><th>Data</th><th>Tipo</th><th>Descrição</th><th>Gasto</th><th>Resultado</th></tr></thead><tbody>${avOrd().map(a => `<tr><td>${avData(a)}</td><td>${AV_TIPOS[a.tipo]}</td><td>${xe(a.desc)}</td><td>${reais(a.custo)}</td><td>${avSit(a)}</td></tr>`).join("")}</tbody></table>` : ""); }
   h += placarHtml();
   Object.keys(GAMES).forEach(g => {
     const xs = L.filter(a => a.g === g); if (!xs.length) return;
@@ -3095,7 +3129,7 @@ function htmlRel(){
     xs.forEach(a => {
       const r = a.res, s1 = r ? new Set(r.n) : null, s2 = r && r.n2 ? new Set(r.n2) : null;
       const ap = a.n.map(v => `<span class="${((s1 && s1.has(v)) || (s2 && s2.has(v))) ? "rh" : ""}">${pad(v)}</span>`).join(" ") + (a.ex ? `<br><span class="peq">${xe(a.ex.rot)}: ${xe(a.ex.txt)}</span>` : "");
-      h += `<tr><td>${a.alvo}${a.dataAlvo ? `<br><span class="peq">${xe(a.dataAlvo)}</span>` : ""}<br><span class="peq">${origemTxt(a.origem)}</span>${a.estr ? `<br><span class="peq">${xe(a.estr)}</span>` : ""}${a.esp ? `<br><b>⭐ ${xe(a.esp)}</b>` : ""}</td><td>${ap}</td><td>${r ? r.n.map(pad).join(" ") + (r.n2 ? "<br>2º: " + r.n2.map(pad).join(" ") : "") : "aguardando"}</td><td>${r ? (r.h2 != null ? `${r.h1} / ${r.h2}` : r.h1) : "—"}</td><td>${r ? xe(r.faixa || r.obs || "sem prêmio") : "—"}</td><td>${reais(a.custo || 0)}</td><td>${a.premio != null ? reais(a.premio) : r && r.faixa ? "a anotar" : "—"}</td></tr>`;
+      h += `<tr><td>${a.alvo}${a.dataAlvo ? `<br><span class="peq">${xe(a.dataAlvo)}</span>` : ""}<br><span class="peq">${origemTxt(a.origem)}</span><br><span class="peq">${quandoTxt(a)}</span>${a.estr ? `<br><span class="peq">${xe(a.estr)}</span>` : ""}${a.esp ? `<br><b>⭐ ${xe(a.esp)}</b>` : ""}</td><td>${ap}</td><td>${r ? r.n.map(pad).join(" ") + (r.n2 ? "<br>2º: " + r.n2.map(pad).join(" ") : "") : "aguardando"}</td><td>${r ? (r.h2 != null ? `${r.h1} / ${r.h2}` : r.h1) : "—"}</td><td>${r ? xe(r.faixa || r.obs || "sem prêmio") : "—"}</td><td>${reais(a.custo || 0)}</td><td>${a.premio != null ? reais(a.premio) : r && r.faixa ? "a anotar" : "—"}</td></tr>`;
     });
     h += "</tbody></table>";
   });
@@ -3112,20 +3146,20 @@ function gerarRelXlsx(){
   const cs = (r, c, t, st) => `<c r="${colL(c)}${r}" s="${st || 0}" t="inlineStr"><is><t xml:space="preserve">${xe(t)}</t></is></c>`;
   const cn = (r, c, v, st) => `<c r="${colL(c)}${r}" s="${st || 0}"><v>${v}</v></c>`;
   let r1 = `<row r="1">${cs(1,1,"Conferência das apostas — Palpites da Sorte",2)}</row><row r="2">${cs(2,1,`Gerado em ${agoraTxt()}. ${L.length} aposta(s): ${conf} conferida(s), ${aguard} aguardando.`,0)}</row>`;
-  const cab = ["Loteria","Concurso","Data","Aposta (dezenas)","Extra (mês, time ou trevos)","Resultado 1º sorteio","Resultado 2º sorteio","Acertos 1º","Acertos 2º","Faixa","Situação","Origem","Concurso especial","Estratégia","Detalhe da estratégia","Custo (R$)","Prêmio (R$)","Saldo (R$)"];
+  const cab = ["Loteria","Concurso","Data","Aposta (dezenas)","Extra (mês, time ou trevos)","Resultado 1º sorteio","Resultado 2º sorteio","Acertos 1º","Acertos 2º","Faixa","Situação","Origem","Concurso especial","Estratégia","Detalhe da estratégia","Custo (R$)","Prêmio (R$)","Saldo (R$)","Gerada em","Salva em"];
   r1 += `<row r="4">${cab.map((t, i) => cs(4, i + 1, t, 1)).join("")}</row>`;
   L.forEach((a, i) => {
     const r = 5 + i, x = a.res;
-    r1 += `<row r="${r}">${cs(r,1,GAMES[a.g].nome)}${cn(r,2,a.alvo)}${cs(r,3,x ? x.d : (a.dataAlvo || ""))}${cs(r,4,a.n.map(pad).join(" "))}${cs(r,5,a.ex ? a.ex.rot + ": " + a.ex.txt : "")}${cs(r,6,x ? x.n.map(pad).join(" ") : "")}${cs(r,7,x && x.n2 ? x.n2.map(pad).join(" ") : "")}${x ? cn(r,8,x.h1) : cs(r,8,"")}${x && x.h2 != null ? cn(r,9,x.h2) : cs(r,9,"")}${cs(r,10,x ? (x.faixa || x.obs || "sem prêmio") : "")}${cs(r,11,x ? "Conferida" : "Aguardando o concurso " + a.alvo)}${cs(r,12,origemTxt(a.origem))}${cs(r,13,a.esp || "")}${cs(r,14,a.estr || "")}${cs(r,15,a.estrDet || "")}${cn(r,16,a.custo || 0,3)}${a.premio != null ? cn(r,17,a.premio,3) : cs(r,17,x && x.faixa ? "a anotar" : "")}<c r="R${r}" s="3"><f>N(Q${r})-P${r}</f><v>${cent((a.premio || 0) - (a.custo || 0))}</v></c></row>`;
+    r1 += `<row r="${r}">${cs(r,1,GAMES[a.g].nome)}${cn(r,2,a.alvo)}${cs(r,3,x ? x.d : (a.dataAlvo || ""))}${cs(r,4,a.n.map(pad).join(" "))}${cs(r,5,a.ex ? a.ex.rot + ": " + a.ex.txt : "")}${cs(r,6,x ? x.n.map(pad).join(" ") : "")}${cs(r,7,x && x.n2 ? x.n2.map(pad).join(" ") : "")}${x ? cn(r,8,x.h1) : cs(r,8,"")}${x && x.h2 != null ? cn(r,9,x.h2) : cs(r,9,"")}${cs(r,10,x ? (x.faixa || x.obs || "sem prêmio") : "")}${cs(r,11,x ? "Conferida" : "Aguardando o concurso " + a.alvo)}${cs(r,12,origemTxt(a.origem))}${cs(r,13,a.esp || "")}${cs(r,14,a.estr || "")}${cs(r,15,a.estrDet || "")}${cn(r,16,a.custo || 0,3)}${a.premio != null ? cn(r,17,a.premio,3) : cs(r,17,x && x.faixa ? "a anotar" : "")}<c r="R${r}" s="3"><f>N(Q${r})-P${r}</f><v>${cent((a.premio || 0) - (a.custo || 0))}</v></c>${cs(r,19,dhTxt(a.gerada))}${cs(r,20,dhTxt(a.criada))}</row>`;
   });
-  const larg = [14,10,12,44,28,44,44,10,10,14,26,16,26,28,60,13,13,13];
+  const larg = [14,10,12,44,28,44,44,10,10,14,26,16,26,28,60,13,13,13,18,18];
   const sheet1 = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet ${NS}><sheetViews><sheetView workbookViewId="0"><pane ySplit="4" topLeftCell="A5" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols>${larg.map((w, i) => `<col min="${i+1}" max="${i+1}" width="${w}" customWidth="1"/>`).join("")}</cols><sheetData>${r1}</sheetData></worksheet>`;
   let r2 = `<row r="1">${cs(1,1,"Resumo por loteria",2)}</row><row r="3">${["Loteria","Apostas","Conferidas","Aguardando","Com faixa de prêmio"].map((t, i) => cs(3, i + 1, t, 1)).join("")}</row>`, k = 4;
   Object.keys(GAMES).forEach(g => { const xs = L.filter(a => a.g === g); if (!xs.length) return;
     r2 += `<row r="${k}">${cs(k,1,GAMES[g].nome)}${cn(k,2,xs.length)}${cn(k,3,xs.filter(a => a.res).length)}${cn(k,4,xs.filter(a => !a.res).length)}${cn(k,5,xs.filter(a => a.res && a.res.faixa).length)}</row>`; k++; });
   r2 += `<row r="${k}">${cs(k,1,"Total",1)}${cn(k,2,L.length,1)}${cn(k,3,conf,1)}${cn(k,4,aguard,1)}${cn(k,5,pr,1)}</row>`;
-  k += 2; r2 += `<row r="${k}">${cs(k,1,"Histórico por mês",2)}</row>`; k++; r2 += `<row r="${k}">${["Mês","Lançamentos","Gasto (R$)","Prêmio (R$)","Saldo (R$)","Orçamento (R$)","Situação"].map((t, i) => cs(k, i + 1, t, 1)).join("")}</row>`; k++;
-  histMeses().forEach(m => { r2 += `<row r="${k}">${cs(k,1,mesNome(m.m))}${cn(k,2,m.L.length)}${cn(k,3,m.c,3)}${cn(k,4,m.p,3)}<c r="E${k}" s="3"><f>D${k}-C${k}</f><v>${m.s}</v></c>${m.o ? cn(k,6,m.o,3) : cs(k,6,"")}${cs(k,7,sitOrc(m))}</row>`; k++; });
+  k += 2; r2 += `<row r="${k}">${cs(k,1,"Histórico por mês",2)}</row>`; k++; r2 += `<row r="${k}">${["Mês","Lançamentos","Gasto (R$)","Prêmio (R$)","Saldo (R$)","Orçamento (R$)","Situação","Gasto acumulado (R$)","Orçamento acumulado (R$)"].map((t, i) => cs(k, i + 1, t, 1)).join("")}</row>`; k++;
+  histMeses().forEach(m => { r2 += `<row r="${k}">${cs(k,1,mesNome(m.m))}${cn(k,2,m.L.length)}${cn(k,3,m.c,3)}${cn(k,4,m.p,3)}<c r="E${k}" s="3"><f>D${k}-C${k}</f><v>${m.s}</v></c>${m.o ? cn(k,6,m.o,3) : cs(k,6,"")}${cs(k,7,sitOrc(m))}${m.ao ? cn(k,8,m.ac,3) + cn(k,9,m.ao,3) : ""}</row>`; k++; });
   k += 1; r2 += `<row r="${k}">${cs(k,1,"Quanto precisou gastar pra ganhar",2)}</row>`; k++; frasesAval(TUDO()).forEach(f => { r2 += `<row r="${k}">${cs(k,1,f)}</row>`; k++; });
   r2 += `<row r="${k}">${["Loteria","Conferidas","Premiadas","Gasto por aposta premiada (R$)","Pela matemática (R$)"].map((t, i) => cs(k, i + 1, t, 1)).join("")}</row>`; k++;
   linhasAval().filter(l => l.tem).forEach(l => { r2 += `<row r="${k}">${cs(k,1,GAMES[l.g].nome)}${cn(k,2,l.v.n)}${cn(k,3,l.v.g)}${l.v.g ? cn(k,4,l.v.media,3) : cs(k,4,"")}${cn(k,5,l.mat,3)}</row>`; k++; });
@@ -3138,7 +3172,7 @@ function gerarRelXlsx(){
   { const P = placarDados(); if (P.length){ k += 2; r2 += `<row r="${k}">${cs(k,1,"Placar por estratégia (apostas conferidas)",2)}</row>`; k++;
     r2 += `<row r="${k}">${["Estratégia","Apostas","Média de acertos","Esperado ao acaso","Com faixa de prêmio"].map((t, i) => cs(k, i + 1, t, 1)).join("")}</row>`; k++;
     P.forEach(p => { r2 += `<row r="${k}">${cs(k,1,p.nome)}${cn(k,2,p.n)}${cn(k,3,+(p.h / p.n).toFixed(3))}${cn(k,4,+(p.e / p.n).toFixed(3))}${cn(k,5,p.pr)}</row>`; k++; }); } }
-  const sheet2 = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet ${NS}><cols><col min="1" max="1" width="18" customWidth="1"/><col min="2" max="7" width="20" customWidth="1"/></cols><sheetData>${r2}</sheetData></worksheet>`;
+  const sheet2 = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet ${NS}><cols><col min="1" max="1" width="18" customWidth="1"/><col min="2" max="9" width="22" customWidth="1"/></cols><sheetData>${r2}</sheetData></worksheet>`;
   const styles = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet ${NS}><fonts count="3"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font><font><b/><sz val="14"/><name val="Calibri"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF1B7A54"/><bgColor indexed="64"/></patternFill></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="4"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf><xf numFmtId="0" fontId="2" fillId="0" borderId="0" xfId="0" applyFont="1"/><xf numFmtId="4" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/></cellXfs></styleSheet>`;
   const R = "http://schemas.openxmlformats.org/officeDocument/2006/relationships", PK = "http://schemas.openxmlformats.org/package/2006/relationships", H = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
   return zipSemCompressao([

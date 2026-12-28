@@ -99,3 +99,9 @@ ATUALIZAR UMA VERSAO JA PUBLICADA (versao 3: com a Mistura de estrategias)
 === NOVIDADES DA VERSAO 45 ===
 - A media das faixas menores se atualiza sozinha com os ultimos 50 concursos (precisa de internet).
 - Para atualizar: exporte as apostas (.json) por garantia, abra o app com internet, feche e abra de novo.
+
+
+=== NOVIDADES DA VERSAO 46 ===
+- Data e hora em cada aposta (gerada e salva).
+- Orcamento e gasto acumulados, no ano e desde o comeco.
+- Para atualizar: exporte as apostas (.json) por garantia, abra o app com internet, feche e abra de novo.

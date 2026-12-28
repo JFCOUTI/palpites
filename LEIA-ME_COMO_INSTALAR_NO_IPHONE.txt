@@ -105,3 +105,10 @@ ATUALIZAR UMA VERSAO JA PUBLICADA (versao 3: com a Mistura de estrategias)
 - Data e hora em cada aposta (gerada e salva).
 - Orcamento e gasto acumulados, no ano e desde o comeco.
 - Para atualizar: exporte as apostas (.json) por garantia, abra o app com internet, feche e abra de novo.
+
+
+=== NOVIDADES DA VERSAO 47 ===
+- Selos nas estrategias: tem logica, so diversao ou repete dezenas.
+- Anti-multidao passa a ser a recomendada e ja vem marcada.
+- Fractais escolhem todas as dezenas por igual.
+- Para atualizar: exporte as apostas (.json) por garantia, abra o app com internet, feche e abra de novo.

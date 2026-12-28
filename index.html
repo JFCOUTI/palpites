@@ -137,6 +137,7 @@ summary{cursor:pointer;font-weight:600}
 .semrep.off{opacity:.55}
 .mx{display:flex;gap:10px;align-items:flex-start;margin:8px 0;cursor:pointer;line-height:1.3}.mx input{margin-top:4px;width:20px;height:20px;flex:none}.mx small{display:block;color:var(--muted)}
 .dgpanel{margin:8px 0 0;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--card)}.dgrow{display:flex;flex-wrap:wrap;align-items:center;gap:5px;margin:8px 0}.dgrow>b{flex:0 0 100%;font-size:.88rem}.dg{width:calc(34px*var(--b,1));height:calc(34px*var(--b,1));border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:8px;font-weight:700;cursor:pointer;padding:0}.dg.on{background:var(--accent);border-color:var(--accent);color:#fff}.jogo .dgi{font-size:.8rem;color:var(--muted);margin-top:6px}
+.selo{display:block;font-size:.8rem;line-height:1.4;margin:3px 0 4px;color:var(--ink)}.selo i{font-style:normal;font-weight:700;display:inline-block;padding:1px 8px;margin-right:4px;border-radius:99px;border:1.5px solid var(--line)}.selo.s-logica i{border-color:#1f9d6b}.selo.s-repete i{border-color:#d08a00}.selLeg{margin:4px 0 8px}
 .mode-sep{margin:16px 0 2px;font-weight:700;font-size:.85rem;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
 .base{background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:16px}
 .base-txt{font-weight:600;font-size:.92rem;margin-bottom:8px}
@@ -394,9 +395,12 @@ input[data-data].bad{border-color:#e5484d !important;box-shadow:0 0 0 1px #e5484
     <datalist id="timesList"></datalist>
 
     <label class="f" style="margin-top:16px">Como montar os jogos?</label>
+    <div class="hint selLeg"><b>🎯 Tem lógica</b> · <b>🎲 Só diversão</b> · <b>⚠️ Repete dezenas</b> (os jogos ficam parecidos entre si). Nenhum selo quer dizer mais chance de acertar: nisso, todas empatam.</div>
     <div class="modes">
-      <label class="mode"><input type="radio" name="modo" value="equilibrado" checked>
-        <div><b>Equilibrado (recomendado)</b><span>Sorteio livre, mas descarta jogos esquisitos: só pares, só ímpares, soma fora do normal, muitos números colados.</span></div></label>
+      <label class="mode"><input type="radio" name="modo" value="antimultidao" checked>
+        <div><b>Anti-multidão (recomendada)</b><span>Não muda a chance de ganhar, mas tenta mudar o quanto tu leva se ganhar: o prêmio é dividido entre os ganhadores, e a maioria joga datas de aniversário (até 31), sequências e desenhos no volante. Aqui ficam só jogos que fogem desses padrões.</span></div></label>
+      <label class="mode"><input type="radio" name="modo" value="equilibrado">
+        <div><b>Equilibrado</b><span>Sorteio livre, mas descarta jogos esquisitos: só pares, só ímpares, soma fora do normal, muitos números colados.</span></div></label>
       <label class="mode"><input type="radio" name="modo" value="aleatorio">
         <div><b>100% aleatório</b><span>Qualquer combinação vale, igual a “Surpresinha” da lotérica.</span></div></label>
       <label class="mode"><input type="radio" name="modo" value="quentes">
@@ -425,7 +429,7 @@ input[data-data].bad{border-color:#e5484d !important;box-shadow:0 0 0 1px #e5484
 
     <div class="modes" style="margin-top:8px">
       <label class="mode"><input type="radio" name="modo" value="frequentes">
-        <div><b>Mais frequentes de todo o histórico</b><span>Dá mais chance aos números que mais saíram desde o 1º concurso e menos aos que menos saíram. Ajuda só se a frequência dos números for desigual de verdade (na Lotofácil o histórico indica que é, de leve).</span></div></label>
+        <div><b>Mais frequentes de todo o histórico</b><span>Dá mais chance aos números que mais saíram desde o 1º concurso e menos aos que menos saíram.</span></div></label>
     </div>
 
     <div class="mode-sep">Estratégias do Ion Saliu</div>
@@ -461,10 +465,8 @@ input[data-data].bad{border-color:#e5484d !important;box-shadow:0 0 0 1px #e5484
       <button class="link" type="button" id="digAuto">↺ Voltar ao automático</button>
     </div>
 
-    <div class="mode-sep">Teoria dos Jogos</div>
+    <div class="mode-sep">Garantia matemática</div>
     <div class="modes">
-      <label class="mode"><input type="radio" name="modo" value="antimultidao">
-        <div><b>Anti-multidão (jogar contra os outros apostadores)</b><span>Não muda a chance de ganhar, mas tenta mudar o quanto tu leva se ganhar: o prêmio é dividido entre os ganhadores, e a maioria joga datas de aniversário (até 31), sequências e desenhos no volante. Aqui ficam só jogos que fogem desses padrões.</span></div></label>
       <label class="mode"><input type="radio" name="modo" value="fechamento">
         <div><b>Fechamento (garantia matemática)</b><span>Tu escolhe um grupo de números (o “fecho”) e o app monta uma lista enxuta de jogos (nem sempre a menor possível) que garante um mínimo de acertos se os sorteados caírem todos dentro do grupo. A quantidade de jogos é definida pelo fecho.</span></div></label>
     </div>
@@ -986,13 +988,13 @@ function caosDezena(x, y, N){                        // ponto (x,y) -> índice 0
   return (l * CAOS_G + c) % N;
 }
 function caosSorteio(pool, nExtra, cfg, pw){
-  const N = cfg.max - cfg.min + 1, ok = new Set(pool), V = [[0,0],[1,0],[0.5,1]], out = [], usados = new Set();
+  const N = cfg.max - cfg.min + 1, giro = Math.floor(Math.random() * N), ok = new Set(pool), V = [[0,0],[1,0],[0.5,1]], out = [], usados = new Set();
   let x = Math.random(), y = Math.random() * (1 - Math.abs(2 * x - 1));      // ponto inicial dentro do triângulo
   for (let i = 0, passos = 0; out.length < nExtra && passos < 6000; passos++){
     const v = V[Math.floor(Math.random() * 3)];
     x = (x + v[0]) / 2; y = (y + v[1]) / 2;                                  // anda até a metade do caminho
     if (passos < 20) continue;                                               // descarta os primeiros passos
-    const d = cfg.min + caosDezena(x, y, N);
+    const d = cfg.min + (caosDezena(x, y, N) + giro) % N;
     if (ok.has(d) && !usados.has(d)){ if (pw && Math.random() * pw.max > pw.f(d)) continue; usados.add(d); out.push(d); }
   }
   if (out.length < nExtra){                                                  // raríssimo: completa com sorteio simples
@@ -1099,9 +1101,9 @@ function fechamento(o, cfg, fixos, pool, k){
 const FRAC_NOMES = {caos:"Caos (Sierpinski)", barnsley:"Samambaia de Barnsley", logistico:"Mapa logístico", henon:"Atrator de Hénon", pascal:"Triângulo de Pascal mod 9"};
 const FRAC_LISTA = Object.keys(FRAC_NOMES);
 const FRAC_DESC = {
-  barnsley:"Samambaia de Barnsley: jogo do caos com 4 regras (1%, 85%, 7% e 7%); os pontos desenham uma folha, caem numa grade 64×64 e viram dezenas.",
-  logistico:"Mapa logístico x → r·x·(1−x) com r entre 3,9 e 4: caos determinístico; cada passo vira uma dezena.",
-  henon:"Atrator de Hénon (a = 1,4; b = 0,3): mapa caótico em 2D; os pontos caem numa grade 64×64 e viram dezenas.",
+  barnsley:"Samambaia de Barnsley: jogo do caos com 4 regras (1%, 85%, 7% e 7%); os pontos desenham uma folha, caem numa grade 64×64 e, com um giro sorteado a cada jogo, viram dezenas.",
+  logistico:"Mapa logístico x → r·x·(1−x) com r entre 3,9 e 4: caos determinístico; cada passo vira uma dezena, com um giro sorteado a cada jogo pra nenhuma ficar esquecida.",
+  henon:"Atrator de Hénon (a = 1,4; b = 0,3): mapa caótico em 2D; os pontos caem numa grade 64×64 e, com um giro sorteado a cada jogo, viram dezenas.",
   pascal:"Triângulo de Pascal mod 9: uma janela de uma linha sorteada dá o peso (1 a 9, pelo resto da divisão por 9) de cada dezena."
 };
 function pascalTab(){
@@ -1115,7 +1117,7 @@ function pascalSorteio(pool, nExtra, cfg, pw){
 function fractalSorteio(tipo, pool, nExtra, cfg, pw){
   if (tipo === "caos") return caosSorteio(pool, nExtra, cfg, pw);
   if (tipo === "pascal") return pascalSorteio(pool, nExtra, cfg, pw);
-  const N = cfg.max - cfg.min + 1, ok = new Set(pool), usados = new Set(), out = [], cl = z => Math.min(0.9999, Math.max(0, z));
+  const N = cfg.max - cfg.min + 1, giro = Math.floor(Math.random() * N), ok = new Set(pool), usados = new Set(), out = [], cl = z => Math.min(0.9999, Math.max(0, z));
   let prox;
   if (tipo === "barnsley"){
     let x = 0, y = 0;
@@ -1137,7 +1139,7 @@ function fractalSorteio(tipo, pool, nExtra, cfg, pw){
     prox = () => { x = r * x * (1 - x); if (x < 1e-9 || x > 1 - 1e-9) x = 0.05 + Math.random() * 0.9; return Math.min(N - 1, Math.floor((2 / Math.PI) * Math.asin(Math.sqrt(x)) * N)); };
   }
   for (let passos = 0; out.length < nExtra && passos < 12000; passos++){
-    const d = cfg.min + prox();
+    const d = cfg.min + (prox() + giro) % N;      // o giro muda a cada jogo: nenhuma dezena fica esquecida
     if (ok.has(d) && !usados.has(d)){ if (pw && Math.random() * pw.max > pw.f(d)) continue; usados.add(d); out.push(d); }
   }
   if (out.length < nExtra){ const resto = pool.filter(v => !usados.has(v)); out.push(...sorteioSimples(resto, nExtra - out.length)); }
@@ -1303,7 +1305,7 @@ function construir(o){
     notaModo = FRAC_DESC[modo] + " Nenhum peso por histórico.";
   } else if (modo === "caos"){
     sortear = () => caosSorteio(pool, nExtra, cfg);
-    notaModo = "Jogo do Caos: pontos do Triângulo de Sierpinski (vértices (0,0), (1,0) e (0,5; 1)); cada passo sorteia um vértice e anda até a metade; o ponto cai numa grade 64×64 e vira dezena. Nenhum peso por histórico.";
+    notaModo = "Jogo do Caos: pontos do Triângulo de Sierpinski (vértices (0,0), (1,0) e (0,5; 1)); cada passo sorteia um vértice e anda até a metade; o ponto cai numa grade 64×64 e, com um giro sorteado a cada jogo, vira dezena. Nenhum peso por histórico.";
   } else if (modo === "amplitude"){
     const am = amplitudeFaixa(g, k, hist);
     filtroExtra = jogo => { const x = ampInfo(jogo); return x.amp >= am.aMin && x.amp <= am.aMax && x.maxGap <= am.gMax; };
@@ -1625,6 +1627,40 @@ async function testeRealidade(){
 }
 $("genTeste").onclick = testeRealidade;
 
+/* ---------- selos: o que cada estratégia faz de verdade ----------
+   Medido em dez/2026: 400 concursos da Mega, Quina e Lotofácil, 10 jogos por concurso, só com dados anteriores ao sorteio. */
+const SELO_TIPO = {logica:["🎯","Tem lógica"], diversao:["🎲","Só diversão"], repete:["⚠️","Repete dezenas"]};
+const SELOS = {
+  antimultidao:["logica", g => ["lotofacil","lotomania","diadesorte"].includes(g) ? "Não aumenta a chance. Nesta loteria o efeito no rateio não foi medido." : "Não aumenta a chance, mas quando saem poucas dezenas até 31 costuma ter menos gente dividindo."],
+  aleatorio:["logica", "Tão bom quanto qualquer outra, e sem vício nenhum."],
+  fechamento:["logica", "A garantia é real, mas só vale se os sorteados caírem no teu grupo. E custa mais jogos."],
+  equilibrado:["diversao", "Nos testes, empatou com o aleatório."],
+  quentes:["diversao", "O sorteio não tem memória: não acertou mais nos testes."],
+  frequentes:["repete", "Insiste nas mesmas dezenas e não acertou mais por isso, nem na Lotofácil."],
+  saliu_skips:["diversao", "O sorteio não tem memória: não acertou mais nos testes."],
+  saliu_grid:["repete", "Todos os jogos levam o mesmo número-chave: se ele não sai, todos perdem um acerto juntos."],
+  amplitude:["diversao", "Nos testes, empatou com o aleatório."],
+  caos:["diversao", "Um jeito bonito de sortear, nada além disso."],
+  digitos:["diversao", "Nos testes, empatou com o aleatório."],
+  barnsley:["diversao", "Um jeito bonito de sortear, nada além disso."],
+  logistico:["diversao", "Um jeito bonito de sortear, nada além disso."],
+  henon:["diversao", "Um jeito bonito de sortear, nada além disso."],
+  pascal:["diversao", "Um jeito bonito de sortear, nada além disso."],
+  fibonacci:["diversao", "Nos testes, empatou com o aleatório."],
+  genetico:["diversao", "Organiza bem os jogos, mas não prevê sorteio: confere no “Teste de realidade”."],
+  mix_tudo:["repete", "Leva o Wonder Grid junto, com o mesmo número-chave em todos os jogos."]
+};
+const seloIco = m => SELOS[m] ? SELO_TIPO[SELOS[m][0]][0] : "";
+function renderSelos(){
+  const g = state.game;
+  document.querySelectorAll("input[name=modo]").forEach(r => {
+    const s = SELOS[r.value], cx = r.closest("label").querySelector("div"); if (!s) return;
+    let e = cx.querySelector(".selo"); if (!e){ e = document.createElement("small"); cx.insertBefore(e, cx.querySelector("span")); }
+    const t = SELO_TIPO[s[0]]; e.className = "selo s-" + s[0]; e.innerHTML = `<i>${t[0]} ${t[1]}</i> `; e.appendChild(document.createTextNode(typeof s[1] === "function" ? s[1](g) : s[1]));
+  });
+  [["mxMult","antimultidao"],["mxAmp","amplitude"],["mxDig","digitos"],["mxFib","fibonacci"],["mxQuentes","quentes"],["mxFreq","frequentes"],["mxSkips","saliu_skips"],["mxGrid","saliu_grid"]].forEach(([id, m]) => { const b = $(id).closest("label").querySelector("b"); if (!b.dataset.selo){ b.dataset.selo = "1"; b.textContent = seloIco(m) + " " + b.textContent; } });
+}
+
 /* ---------- gerar ---------- */
 function gerar(){
   const g = state.game, cfg = GAMES[g];
@@ -1714,7 +1750,7 @@ async function rodarBacktest(){
     <div class="note" style="margin:10px 0">${cfg.nome}: ${nFeitos} concursos (${hist[hist.length - nFeitos].c} a ${hist[hist.length-1].c}, do mais novo pro mais antigo), ${q} jogos de ${k} dezenas por concurso e por estratégia. Cada concurso foi previsto só com o que existia antes dele.${hist.length - nFeitos < 100 ? " Nos primeiros concursos a base anterior é pequena, então ali as estratégias praticamente jogam ao acaso." : ""}</div>
     <div class="bt">` + linhas.map(l => `
       <div class="bt-row">
-        <div class="bt-nome">${l.nome}</div>
+        <div class="bt-nome">${seloIco(l.m)} ${l.nome}</div>
         <div class="bt-bar"><i style="width:${(l.media/maxEsc*100).toFixed(1)}%"></i><u style="left:${(esperado/maxEsc*100).toFixed(1)}%"></u></div>
         <div class="bt-val"><b>${l.media.toFixed(3).replace(".",",")}</b> acertos/jogo<br><span>z = ${l.z.toFixed(2).replace(".",",")} · melhor jogo: ${l.melhor} · ≥${minPremio} acertos: ${(l.pct*100).toFixed(2).replace(".",",")}%</span></div>
       </div>`).join("") + `</div>
@@ -1897,6 +1933,7 @@ function montarExtras(){
 }
 function trocar(id){
   state.game = id; state.fix.clear(); state.exc.clear(); state.jogos = []; state.exJ = null; state.espSel = null; atualizarEsp(id);
+  renderSelos();
   try { bmRender(); } catch(e){}
   try { cqRender(); } catch(e){}
   const c = GAMES[id];
@@ -1973,7 +2010,7 @@ function renderFec(forcaPadrao){
   if (FEC_TXT[g]) $("fecTxt").textContent = FEC_TXT[g]; else
   $("fecTxt").textContent = g === "lotomania" ? "O fechamento não serve pra Lotomania. Escolhe Mega-Sena ou Lotofácil." : g === "mega" ? "Mega-Sena: com 10 números e garantia de 4 acertos (quadra), bastam uns 3 jogos; com garantia de 5 (quina), uns 15. Quanto maior o fecho e a garantia, mais jogos." : "Lotofácil: com 18 números e 14 acertos garantidos, uns 31 jogos; com 13 garantidos, uns 6. Quanto maior o fecho e a garantia, mais jogos.";
 }
-function renderMix(){ $("mixPanel").hidden = document.querySelector("input[name=modo]:checked").value !== "equilibrado"; }
+function renderMix(){ renderSelos(); $("mixPanel").hidden = document.querySelector("input[name=modo]:checked").value !== "equilibrado"; }
 document.querySelectorAll("input[name=modo]").forEach(r => r.addEventListener("change", () => { renderMix(); renderDig(); renderFec(); renderGen(); }));
 $("mxDig").addEventListener("change", renderDig);
 $("mxTodas").onclick = () => { document.querySelectorAll("#mixPanel input[type=checkbox]").forEach(c => c.checked = true); $("mxFrac").value = "sorteia"; renderDig(); };

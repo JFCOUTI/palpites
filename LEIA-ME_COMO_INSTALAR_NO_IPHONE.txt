@@ -117,3 +117,9 @@ ATUALIZAR UMA VERSAO JA PUBLICADA (versao 3: com a Mistura de estrategias)
 === NOVIDADES DA VERSAO 48 ===
 - O app lembra a ultima estrategia escolhida e a mistura do Equilibrado.
 - Para atualizar: exporte as apostas (.json) por garantia, abra o app com internet, feche e abra de novo.
+
+
+=== NOVIDADES DA VERSAO 49 ===
+- O app lembra os ajustes do Fechamento (por loteria) e do Genetico.
+- Botao "Voltar ao padrao" nos dois paineis.
+- Para atualizar: exporte as apostas (.json) por garantia, abra o app com internet, feche e abra de novo.

@@ -477,6 +477,7 @@ input[data-data].bad{border-color:#e5484d !important;box-shadow:0 0 0 1px #e5484
         <b style="flex:0 0 auto;margin-left:10px">Garantir pelo menos</b><select id="fecM" style="padding:6px 8px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit"></select>
       </div>
       <div class="hint">Se tu marcar números como <b>fixos</b> em “Escolher números”, eles entram no fecho; o app completa o resto sorteando. Marcou fixos demais? Então o fecho é só deles.</div>
+      <button class="link" type="button" id="fecPad">↺ Voltar ao padrão</button>
     </div>
 
     <div class="mode-sep">Mais fractais e caos</div>
@@ -539,6 +540,7 @@ input[data-data].bad{border-color:#e5484d !important;box-shadow:0 0 0 1px #e5484
       </div>
       <div class="hint">Os números fixos e excluídos que tu marcou em “Escolher números” valem aqui também, e os Dígitos marcados à mão pesam forte.</div>
       <div class="btns" style="margin-top:8px"><button class="b" id="genTeste" type="button">🔬 Teste de realidade</button></div>
+      <button class="link" type="button" id="genPad">↺ Voltar ao padrão</button>
       <div id="genViz" hidden><div class="hint" id="genSt"></div><canvas id="genCv" width="340" height="90"></canvas><div class="hint">Jogo 1 do melhor conjunto até agora:</div><div class="balls small" id="genBest"></div></div>
       <div id="genOut"></div>
     </div>
@@ -2006,6 +2008,7 @@ function renderFec(forcaPadrao){
   if (forcaPadrao || state._fecJogo !== g){
     state._fecJogo = g; $("fecV").value = d.v; $("fecV").max = d.vmax || 20; $("fecV").min = d.vmin || 7;
     $("fecM").innerHTML = d.ms.map(x => `<option value="${x}"${x === d.m ? " selected" : ""}>${x} acertos</option>`).join("");
+    const sv = state.fecG && state.fecG[g]; if (sv){ $("fecV").value = sv.v; $("fecM").value = sv.m; }
   }
   if (FEC_TXT[g]) $("fecTxt").textContent = FEC_TXT[g]; else
   $("fecTxt").textContent = g === "lotomania" ? "O fechamento não serve pra Lotomania. Escolhe Mega-Sena ou Lotofácil." : g === "mega" ? "Mega-Sena: com 10 números e garantia de 4 acertos (quadra), bastam uns 3 jogos; com garantia de 5 (quina), uns 15. Quanto maior o fecho e a garantia, mais jogos." : "Lotofácil: com 18 números e 14 acertos garantidos, uns 31 jogos; com 13 garantidos, uns 6. Quanto maior o fecho e a garantia, mais jogos.";
@@ -2015,21 +2018,46 @@ document.querySelectorAll("input[name=modo]").forEach(r => r.addEventListener("c
 $("mxDig").addEventListener("change", renderDig);
 $("mxTodas").onclick = () => { document.querySelectorAll("#mixPanel input[type=checkbox]").forEach(c => c.checked = true); $("mxFrac").value = "sorteia"; renderDig(); };
 $("mxNenhuma").onclick = () => { document.querySelectorAll("#mixPanel input[type=checkbox]").forEach(c => c.checked = false); $("mxFrac").value = ""; renderDig(); };
-/* guarda neste aparelho a última estratégia e a mistura do Equilibrado */
+/* guarda neste aparelho a última estratégia, a mistura do Equilibrado e os ajustes do Fechamento (por loteria) e do Genético */
 const EST_KEY = "palpites_estrategia_v1", MIX_IDS = ["mxMult","mxAmp","mxDig","mxFib","mxQuentes","mxFreq","mxSkips","mxGrid"];
 function salvarEstr(){
-  try { localStorage.setItem(EST_KEY, JSON.stringify({modo:document.querySelector("input[name=modo]:checked").value, mix:MIX_IDS.filter(i => $(i).checked), frac:$("mxFrac").value})); } catch(e){}
+  try { localStorage.setItem(EST_KEY, JSON.stringify({modo:document.querySelector("input[name=modo]:checked").value, mix:MIX_IDS.filter(i => $(i).checked), frac:$("mxFrac").value, fec:state.fecG || {}, gen:lerGen()})); } catch(e){}
 }
+const GEN_NUM = {genPop:40, genGer:60, genMut:20};
+function lerGen(){
+  const o = {fit:$("genFit").value, w:lerPesos(), sem:$("genSem").value, frac:$("genFrac").value, mutFrac:$("genMutFrac").checked, chave:$("genChave").checked};
+  Object.keys(GEN_NUM).forEach(i => { o[i] = parseInt($(i).value, 10); }); return o;
+}
+function porGen(o){
+  const tem = (id, v) => [...$(id).options].some(x => x.value === v);
+  if (o.fit === "custom" && o.w && typeof o.w === "object"){
+    $("genFit").value = "custom";
+    GEN_REGUAS.forEach(x => { const v = o.w[x.id], on = Number.isInteger(v) && v >= 5 && v <= 100; $("gc_" + x.id).checked = on; if (on){ $("gw_" + x.id).value = v; $("gv_" + x.id).textContent = v; } });
+  } else if (Object.keys(GEN_PRESETS).includes(o.fit)){ $("genFit").value = o.fit; aplicarPreset(o.fit); }
+  if (tem("genSem", o.sem)) $("genSem").value = o.sem;
+  if (tem("genFrac", o.frac)) $("genFrac").value = o.frac;
+  $("genMutFrac").checked = o.mutFrac === true; $("genChave").checked = o.chave === true;
+  Object.keys(GEN_NUM).forEach(i => { const v = o[i], c = $(i); c.value = Number.isInteger(v) && v >= +c.min && v <= +c.max ? v : GEN_NUM[i]; });
+  renderGen();
+}
+/* ajuste do Fechamento que serve pra loteria; senão, null */
+function fecValido(g, x){ const d = FEC_PAD[g]; return d && x && Number.isInteger(x.v) && x.v >= (d.vmin || 7) && x.v <= (d.vmax || 20) && d.ms.includes(x.m) ? {v:x.v, m:x.m} : null; }
 function restaurarEstr(){
   let o = null; try { o = JSON.parse(localStorage.getItem(EST_KEY) || "null"); } catch(e){}
   if (!o || typeof o !== "object") return;
   if (Array.isArray(o.mix)) MIX_IDS.forEach(i => { $(i).checked = o.mix.includes(i); });
   if ([...$("mxFrac").options].some(x => x.value === o.frac)) $("mxFrac").value = o.frac;
+  if (o.gen && typeof o.gen === "object") porGen(o.gen);
+  if (o.fec && typeof o.fec === "object"){ state.fecG = {}; Object.keys(FEC_PAD).forEach(g => { const x = fecValido(g, o.fec[g]); if (x) state.fecG[g] = x; }); renderFec(true); }
   const m = [...document.querySelectorAll("input[name=modo]")].find(x => x.value === o.modo);
   if (m){ m.checked = true; m.dispatchEvent(new Event("change", {bubbles:true})); }      // abre os painéis da estratégia
 }
 document.querySelectorAll("input[name=modo]").forEach(x => x.addEventListener("change", salvarEstr));
 $("mixPanel").addEventListener("change", salvarEstr);
+$("genPanel").addEventListener("change", salvarEstr);
+["fecV","fecM"].forEach(i => $(i).addEventListener("change", () => { const x = fecValido(state.game, {v:Number($("fecV").value), m:Number($("fecM").value)}); if (x){ (state.fecG = state.fecG || {})[state.game] = x; salvarEstr(); } }));
+$("fecPad").onclick = () => { if (state.fecG) delete state.fecG[state.game]; renderFec(true); salvarEstr(); };
+$("genPad").onclick = () => { porGen({fit:"cob", sem:"aleatoria", frac:"sorteia"}); salvarEstr(); };
 $("mxTodas").addEventListener("click", salvarEstr); $("mxNenhuma").addEventListener("click", salvarEstr);
 renderMix(); renderFec(true);
 $("digAuto").onclick = () => { state.digMan = false; renderDig(); };

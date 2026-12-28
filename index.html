@@ -546,9 +546,9 @@ input[data-data].bad{border-color:#e5484d !important;box-shadow:0 0 0 1px #e5484
     </div>
 
     <details id="det">
-      <summary>Escolher números (opcional)</summary>
+      <summary>Escolher números <span id="numRes">(opcional)</span></summary>
       <div class="legend">
-        <span>Toca num número: <b>1×</b> = fixo em todos os jogos, <b>2×</b> = nunca usar, <b>3×</b> = volta ao normal.</span>
+        <span>Toca num número: <b>1×</b> = fixo em todos os jogos, <b>2×</b> = nunca usar, <b>3×</b> = volta ao normal. Ficam guardados pra cada loteria, até tu limpar.</span>
       </div>
       <div class="legend">
         <span><i class="dot" style="background:var(--fix)"></i>Fixos: <b id="nFix">0</b></span>
@@ -1898,19 +1898,31 @@ function montarGrade(){
       if (state.fix.has(v)){ state.fix.delete(v); state.exc.add(v); }
       else if (state.exc.has(v)){ state.exc.delete(v); }
       else state.fix.add(v);
-      pintarGrade();
+      pintarGrade(); guardarNumeros();
     };
     gr.appendChild(b);
   }
   pintarGrade();
 }
+/* fixos e excluídos guardados por loteria (state.numG); só entram os que existem nela */
+function porNumeros(g){
+  const c = GAMES[g], x = (state.numG || {})[g] || {}, bons = L => (Array.isArray(L) ? L : []).filter(v => Number.isInteger(v) && v >= c.min && v <= c.max);
+  state.fix = new Set(bons(x.f)); state.exc = new Set(bons(x.e).filter(v => !state.fix.has(v)));
+}
+function guardarNumeros(){
+  const o = state.numG = state.numG || {}, g = state.game;
+  if (state.fix.size || state.exc.size) o[g] = {f:[...state.fix], e:[...state.exc]}; else delete o[g];
+  salvarEstr();
+}
 function pintarGrade(){
-  document.querySelectorAll(".g").forEach(b => {
+  document.querySelectorAll("#grade .g").forEach(b => {
     const v = Number(b.dataset.v);
     b.classList.toggle("fix", state.fix.has(v));
     b.classList.toggle("exc", state.exc.has(v));
   });
   $("nFix").textContent = state.fix.size; $("nExc").textContent = state.exc.size;
+  const f = state.fix.size, e = state.exc.size, p = (n, t) => n ? `${n} ${t}${n > 1 ? "s" : ""}` : "";
+  $("numRes").textContent = f || e ? "📌 " + [p(f, "fixo"), p(e, "excluído")].filter(Boolean).join(" e ") : "(opcional)";
 }
 function gerarExtra(g){
   const c = GAMES[g];
@@ -1934,7 +1946,7 @@ function montarExtras(){
   }
 }
 function trocar(id){
-  state.game = id; state.fix.clear(); state.exc.clear(); state.jogos = []; state.exJ = null; state.espSel = null; atualizarEsp(id);
+  state.game = id; porNumeros(id); state.jogos = []; state.exJ = null; state.espSel = null; atualizarEsp(id);
   renderSelos();
   try { bmRender(); } catch(e){}
   try { cqRender(); } catch(e){}
@@ -1961,7 +1973,7 @@ $("dezMais").onclick  = () => { const c = GAMES[state.game]; ajusta($("dez"), +1
 $("qtd").oninput = atualizarOdds;
 document.querySelectorAll("input[name=modo]").forEach(x => x.addEventListener("change", atualizarOdds));
 $("dez").oninput = () => { atualizarOdds(); atualizarSemRep(); };
-$("limpar").onclick = () => { state.fix.clear(); state.exc.clear(); pintarGrade(); };
+$("limpar").onclick = () => { state.fix.clear(); state.exc.clear(); pintarGrade(); guardarNumeros(); };
 $("gerar").onclick = gerar;
 $("btRodar").onclick = rodarBacktest;
 $("copiarTudo").onclick = () => copiar(textoJogos(), "Todos os jogos copiados!");
@@ -1984,11 +1996,11 @@ function renderDig(){
     const box = $("dg" + ch.toUpperCase()); box.innerHTML = "";
     for (let d = 1; d <= 9; d++){
       const b = document.createElement("button"); b.type = "button"; b.className = "dg" + (state.dig[ch].has(d) ? " on" : ""); b.textContent = d;
-      b.onclick = () => { state.digMan = true; state.dig[ch].has(d) ? state.dig[ch].delete(d) : state.dig[ch].add(d); renderDig(); };
+      b.onclick = () => { state.digMan = true; state.dig[ch].has(d) ? state.dig[ch].delete(d) : state.dig[ch].add(d); renderDig(); salvarEstr(); };
       box.appendChild(b);
     }
   });
-  $("digTxt").textContent = state.digMan ? "Escolha tua. Toca nos dígitos pra ligar ou desligar." : "Automático: já vêm marcados os 3 dígitos mais frequentes de cada linha no histórico. Toca pra mudar.";
+  $("digTxt").textContent = state.digMan ? "Escolha tua, guardada pra próxima vez. Toca nos dígitos pra ligar ou desligar." : "Automático: já vêm marcados os 3 dígitos mais frequentes de cada linha no histórico. Toca pra mudar.";
   $("digAuto").hidden = !state.digMan;
 }
 const FEC_PAD = {mega:{v:10, ms:[4,5], m:4, vmax:18}, lotofacil:{v:18, ms:[11,12,13,14], m:14, vmax:20}, lotomania:{v:10, ms:[], m:1, vmax:20},
@@ -2018,10 +2030,10 @@ document.querySelectorAll("input[name=modo]").forEach(r => r.addEventListener("c
 $("mxDig").addEventListener("change", renderDig);
 $("mxTodas").onclick = () => { document.querySelectorAll("#mixPanel input[type=checkbox]").forEach(c => c.checked = true); $("mxFrac").value = "sorteia"; renderDig(); };
 $("mxNenhuma").onclick = () => { document.querySelectorAll("#mixPanel input[type=checkbox]").forEach(c => c.checked = false); $("mxFrac").value = ""; renderDig(); };
-/* guarda neste aparelho a última estratégia, a mistura do Equilibrado e os ajustes do Fechamento (por loteria) e do Genético */
+/* guarda neste aparelho a última estratégia, a mistura do Equilibrado e os ajustes do Fechamento (por loteria) e do Genético, os números fixos e excluídos (por loteria) e os dígitos marcados à mão */
 const EST_KEY = "palpites_estrategia_v1", MIX_IDS = ["mxMult","mxAmp","mxDig","mxFib","mxQuentes","mxFreq","mxSkips","mxGrid"];
 function salvarEstr(){
-  try { localStorage.setItem(EST_KEY, JSON.stringify({modo:document.querySelector("input[name=modo]:checked").value, mix:MIX_IDS.filter(i => $(i).checked), frac:$("mxFrac").value, fec:state.fecG || {}, gen:lerGen()})); } catch(e){}
+  try { localStorage.setItem(EST_KEY, JSON.stringify({modo:document.querySelector("input[name=modo]:checked").value, mix:MIX_IDS.filter(i => $(i).checked), frac:$("mxFrac").value, fec:state.fecG || {}, gen:lerGen(), num:state.numG || {}, dig:state.digMan ? {a:[...state.dig.a], b:[...state.dig.b], c:[...state.dig.c]} : null})); } catch(e){}
 }
 const GEN_NUM = {genPop:40, genGer:60, genMut:20};
 function lerGen(){
@@ -2047,6 +2059,8 @@ function restaurarEstr(){
   if (!o || typeof o !== "object") return;
   if (Array.isArray(o.mix)) MIX_IDS.forEach(i => { $(i).checked = o.mix.includes(i); });
   if ([...$("mxFrac").options].some(x => x.value === o.frac)) $("mxFrac").value = o.frac;
+  if (o.num && typeof o.num === "object"){ state.numG = {}; Object.keys(GAMES).forEach(g => { if (o.num[g] && typeof o.num[g] === "object") state.numG[g] = o.num[g]; }); porNumeros(state.game); pintarGrade(); }
+  if (o.dig && ["a","b","c"].every(k => Array.isArray(o.dig[k]))){ const D = k => new Set(o.dig[k].filter(v => Number.isInteger(v) && v >= 1 && v <= 9)); state.dig = {a:D("a"), b:D("b"), c:D("c")}; state.digMan = true; }
   if (o.gen && typeof o.gen === "object") porGen(o.gen);
   if (o.fec && typeof o.fec === "object"){ state.fecG = {}; Object.keys(FEC_PAD).forEach(g => { const x = fecValido(g, o.fec[g]); if (x) state.fecG[g] = x; }); renderFec(true); }
   const m = [...document.querySelectorAll("input[name=modo]")].find(x => x.value === o.modo);
@@ -2060,7 +2074,7 @@ $("fecPad").onclick = () => { if (state.fecG) delete state.fecG[state.game]; ren
 $("genPad").onclick = () => { porGen({fit:"cob", sem:"aleatoria", frac:"sorteia"}); salvarEstr(); };
 $("mxTodas").addEventListener("click", salvarEstr); $("mxNenhuma").addEventListener("click", salvarEstr);
 renderMix(); renderFec(true);
-$("digAuto").onclick = () => { state.digMan = false; renderDig(); };
+$("digAuto").onclick = () => { state.digMan = false; renderDig(); salvarEstr(); };
 
 /* ---------- exportar .xlsx (gerado aqui mesmo, sem biblioteca) ---------- */
 const CRC_T = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++){ let c = n; for (let k = 0; k < 8; k++) c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1); t[n] = c >>> 0; } return t; })();

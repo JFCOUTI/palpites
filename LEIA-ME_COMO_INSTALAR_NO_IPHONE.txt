@@ -123,3 +123,9 @@ ATUALIZAR UMA VERSAO JA PUBLICADA (versao 3: com a Mistura de estrategias)
 - O app lembra os ajustes do Fechamento (por loteria) e do Genetico.
 - Botao "Voltar ao padrao" nos dois paineis.
 - Para atualizar: exporte as apostas (.json) por garantia, abra o app com internet, feche e abra de novo.
+
+
+=== NOVIDADES DA VERSAO 50 ===
+- O app lembra os numeros fixos e excluidos (por loteria) e os digitos marcados a mao.
+- O titulo "Escolher numeros" mostra quantos fixos e excluidos estao valendo.
+- Para atualizar: exporte as apostas (.json) por garantia, abra o app com internet, feche e abra de novo.

@@ -129,3 +129,10 @@ ATUALIZAR UMA VERSAO JA PUBLICADA (versao 3: com a Mistura de estrategias)
 - O app lembra os numeros fixos e excluidos (por loteria) e os digitos marcados a mao.
 - O titulo "Escolher numeros" mostra quantos fixos e excluidos estao valendo.
 - Para atualizar: exporte as apostas (.json) por garantia, abra o app com internet, feche e abra de novo.
+
+
+=== NOVIDADES DA VERSAO 51 ===
+- Le a foto do bilhete da loterica: dezenas, concurso, cotas, preco e data da compra. Confira antes de salvar.
+- Bolao: o gasto e o premio entram so pela sua parte (suas cotas).
+- Na primeira leitura precisa de internet.
+- Para atualizar: exporte as apostas (.json) por garantia, abra o app com internet, feche e abra de novo.

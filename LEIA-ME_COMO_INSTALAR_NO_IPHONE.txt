@@ -136,3 +136,8 @@ ATUALIZAR UMA VERSAO JA PUBLICADA (versao 3: com a Mistura de estrategias)
 - Bolao: o gasto e o premio entram so pela sua parte (suas cotas).
 - Na primeira leitura precisa de internet.
 - Para atualizar: exporte as apostas (.json) por garantia, abra o app com internet, feche e abra de novo.
+
+
+=== NOVIDADES DA VERSAO 52 ===
+- O numero e a data da versao aparecem embaixo do titulo e no relatorio.
+- Para atualizar: exporte as apostas (.json) por garantia, abra o app com internet, feche e abra de novo.

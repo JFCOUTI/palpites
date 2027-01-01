@@ -340,7 +340,7 @@ input[data-data].bad{border-color:#e5484d !important;box-shadow:0 0 0 1px #e5484
     <div>
       <h1>🍀 Palpites da Sorte</h1>
       <div class="sub">As 8 loterias de números da CAIXA — escolhe, toca em gerar e pronto, tchê.</div>
-      <div class="ver" id="verApp">Versão 53 · 01/01/2027</div>
+      <div class="ver" id="verApp">Versão 54 · 01/01/2027</div>
     </div>
     <div style="display:flex;gap:8px;align-items:center"><button class="theme" id="menos" type="button" aria-label="Diminuir letras e botões"><b>A−</b></button><button class="theme" id="mais" type="button" aria-label="Aumentar letras e botões"><b>A+</b></button><button class="theme" id="tema" type="button" aria-label="Alternar tema claro/escuro">🌓</button></div>
   </header>
@@ -636,6 +636,7 @@ input[data-data].bad{border-color:#e5484d !important;box-shadow:0 0 0 1px #e5484
         <label>Data da compra <input id="mCom" data-data="1" inputmode="numeric" autocomplete="off" placeholder="vazio = hoje" maxlength="10"></label>
       </div>
       <div id="mConta"></div>
+      <div id="mRes" aria-live="polite"></div>
       <div class="btns" style="margin-top:8px">
         <button class="b" id="mFoto" type="button">📷 Ler foto do bilhete</button>
         <button class="b" id="mSalvar" type="button">💾 Salvar aposta(s)</button>
@@ -2844,6 +2845,7 @@ function renderApostas(){
     const st = document.createElement("div"); st.className = "st" + (a.res ? " ok" : "");
     st.textContent = a.res ? `Sorteio ${a.res.c}: ${a.res.n.map(pad).join(" ")}${a.res.n2 ? " | 2º: " + a.res.n2.map(pad).join(" ") : ""} — ${a.res.h2 != null ? `${a.res.h1} / ${a.res.h2} acertos` : a.res.h1 + " acertos" + (a.res.ht != null ? " + " + a.res.ht + " trevo(s)" : "")}${a.res.t ? " (trevos sorteados: " + a.res.t.map(Number).join(" e ") + ")" : ""}${a.res.xs ? " (" + (a.g === "timemania" ? "time" : "mês") + " sorteado: " + a.res.xs + ")" : ""}${a.res.faixa ? " — " + a.res.faixa : a.res.obs ? " — " + a.res.obs : ""}` : "Aguardando o resultado deste concurso na base.";
     if (a.res && a.res.man) st.textContent += " · ✍️ provisório: resultado digitado";
+    if (a.res && a.res.faixa){ const e = document.createElement("div"); e.className = "hint"; e.textContent = prazoTxt(a.res.d); d.appendChild(e); }
     d.appendChild(st); d.appendChild(camposDin(a)); box.appendChild(d);
   });
 }
@@ -3664,14 +3666,17 @@ function limparPapel(cv, corte){
 const MES_BIL = ["JAN","FEV","MAR","ABR","MAI","JUN","JUL","AGO","SET","OUT","NOV","DEZ"];
 /* data e hora da compra ("17DEZ2026 HORA DF 09:38:53"); aceita letra do mês trocada por número parecido (DEZ lido 067) */
 const PARECE = {D:"0O", E:"6F8", Z:"72", J:"1I", A:"4", N:"M", F:"E", V:"Y", M:"N", R:"K", B:"8", I:"1L", U:"V0", L:"1I", G:"6C", O:"0Q", S:"5", T:"7I", Q:"O0"};
+function mesBil(t){ const nota = MES_BIL.map((x, i) => [[...x].reduce((s, c, k) => s + (t[k] === c ? 1 : (PARECE[c] || "").includes(t[k]) ? .8 : 0), 0), i]).sort((a, b) => b[0] - a[0]); return nota[0][0] < 2.3 || nota[0][0] === nota[1][0] ? -1 : nota[0][1]; }
+/* o zero cortado vira 8, 6 ou 9: na dezena da hora só cabe 0, 1 ou 2 */
+const horaZero = h => h.replace(/^[689@©O](?=\d)/, "0");
 function lerCompra(T){
-  const re = /([0-3O@]\d)\s?([A-Z0-9]{3})\s?(20\d\d)/g; let m;
+  const re = /(?:^|[^0-9@J])([0-3O@J][\dO@A])\s?([A-Z0-9]{3})\s?(20\d\d)/gm, nd = t => Number(t.replace(/J/, "3").replace(/[OA@]/g, "0")); let m;      // o 3 às vezes vem como J e o 0 cortado como A
   while ((m = re.exec(T))){
-    const nota = MES_BIL.map((x, i) => [[...x].reduce((t, c, k) => t + (m[2][k] === c ? 1 : (PARECE[c] || "").includes(m[2][k]) ? .8 : 0), 0), i]).sort((a, b) => b[0] - a[0]); if (nota[0][0] < 2.3 || nota[0][0] === nota[1][0]) continue;
-    const depois = T.slice(m.index, m.index + 60).split("\n")[0], h = /([\dO@]{1,2})\s*:\s*([\dO@]{2})\s*:\s*[\dO@]{2}/.exec(depois), n = s => Number(s.replace(/[O@]/g, "0"));
+    const mes = mesBil(m[2]); if (mes < 0) continue;
+    const depois = T.slice(m.index, m.index + 62).replace(/^\s+/, "").split("\n")[0], h = /([\dO@©]{1,2})\s*:\s*([\dO@]{2})\s*:\s*[\dO@]{2}/.exec(depois), n = s => Number(s.replace(/[O@©]/g, "0")); if (h) h[1] = horaZero(h[1]);
     if (!/H.R|:/.test(depois)) continue;      // sem hora na linha é a data do sorteio, não a da compra
-    const boa = !!h && n(h[1]) < 24 && n(h[2]) < 60, d = new Date(+m[3], nota[0][1], n(m[1]), boa ? n(h[1]) : 12, boa ? n(h[2]) : 0), hoje = Date.now();
-    if (d.getDate() === n(m[1]) && d <= hoje && hoje - d < 366 * 864e5){ d.semHora = !boa; return d; }      // hora ilegível: fica só a data
+    const boa = !!h && n(h[1]) < 24 && n(h[2]) < 60, d = new Date(+m[3], mes, nd(m[1]), boa ? n(h[1]) : 12, boa ? n(h[2]) : 0), hoje = Date.now();
+    if (d.getDate() === nd(m[1]) && d <= hoje && hoje - d < 366 * 864e5){ d.semHora = !boa; return d; }      // hora ilegível: fica só a data
   }
   return null;
 }
@@ -3681,26 +3686,33 @@ function lerCabecalho(txt){
   const nomes = [["maismilionaria",/MILION/],["lotofacil",/LOTOF/],["lotomania",/LOTOMAN/],["duplasena",/DUPLA/],["diadesorte",/DIA\s*DE\s*SORTE/],["timemania",/TIMEM/],["quina",/\bQUINA\b/],["mega",/\bMEGA|VIRADA/]];
   const nm = nomes.find(([, x]) => x.test(T)); if (nm) r.g = nm[0];
   const n = s => Number(s.replace(/[O@]/g, "0").replace(/[IL|]/g, "1"));
-  let m = /CON[CG][A-Z.]*\s*:?\s*([\dO@]{3,4})\b/.exec(T); if (m) r.c = n(m[1]);
+  let m = /\b[CG][O0]N[CGE]?[A-Z.]{0,6}\s*:?\s*([\dO@]{3,4})\b/.exec(T); if (m) r.c = n(m[1]);
   m = /COTA\s*([\dO@]{1,3})\s*\/\s*([\dO@]{1,3})\b/.exec(T) || /T[O0][TI1]AL\s*_?DE\s*()([\dO@]{1,3})[\s_]*COTAS/.exec(T); if (m && n(m[2]) >= 2) r.cotas = n(m[2]);
   m = /COM\s*([\dO@]{1,3})\s*COTAS?\s*D/.exec(T); if (m && n(m[1]) >= 1) r.minhas = n(m[1]);
   m = /COMB[A-Z]*\s*([\dO@]{1,2})\b/.exec(T); if (m && n(m[1]) >= 5) r.dez = n(m[1]);
-  const val = re => { for (const l of L){ if (!re.test(l)) continue; const v = /(\d{1,3}(?:\.\d{3})+|\d+)\s?,\s?(\d\d)\b/.exec(l); if (v) return cent(Number(v[1].replace(/\./g, "")) + Number(v[2]) / 100); } return null; };
+  const val = re => { for (const l of L){ if (!re.test(l)) continue; const v = /(\d{1,3}(?:\.\d{3})+|\d+)\s?[,.]\s?(\d\d)\b/.exec(l); if (v) return cent(Number(v[1].replace(/\./g, "")) + Number(v[2]) / 100); } return null; };
   r.preco = val(/PRE.O|TOTAL\s*R/) ; r.cota = val(/VALOR\s*DA/); r.tarifa = val(/TARI|IARI|SERV/);
   if (r.preco == null && r.cota != null) r.preco = cent(r.cota + (r.tarifa || 0));
+  for (const l of L){ if (/HOR|:\s*\d\d/.test(l)) continue; const q = /(?:^|[^A-Z0-9@])([0-3O@J][\dO@A])\s?([A-Z0-9]{3})\s?(20\d\d)\b/.exec(l), ms = q ? mesBil(q[2]) : -1, dd = q ? n(q[1].replace("J", "3").replace("A", "0")) : 0; if (ms >= 0 && dd >= 1 && dd <= 31){ r.sorteio = `${pad(dd)}/${pad(ms + 1)}/${q[3]}`; break; } }      // data do sorteio: a que não tem hora do lado
   const dt = lerCompra(T); if (dt) r.compra = dt;
   return r;
 }
 /* acha onde ficam as dezenas: entre a linha da hora e a do lotérico/concurso */
-function acharBloco(data, w, h){
+function acharBloco(data, w, h){ return blocosDez(data, w, h)[0] || null; }
+/* candidatos: pelas dezenas que já deu pra ler e, de reserva, pelo desenho do bilhete (serve pra letra larga da aposta simples) */
+function blocosDez(data, w, h){
   const L = data.lines.map(l => ({t:l.text.toUpperCase().normalize("NFD").replace(/[\u0300-\u036f]/g, ""), b:l.bbox, w:l.words}));
-  const fim = L.find(l => /LOT[EF]RIC|TERMINAL/.test(l.t)) || L.find(l => /CON[CG]\s*\d|VALOR|PRE.O/.test(l.t)); if (!fim) return null;
-  const antes = L.filter(l => l.b.y1 <= fim.b.y0 + 4), ini = antes.filter(l => /HORA|H[O0]RA|\d\s*:\s*\d\d|COMBINADA|SIMPLES|\d(?:JAN|FEV|MAR|ABR|MAI|JUN|JUL|AGO|SET|OUT|NOV|DEZ)/.test(l.t)).pop(); if (!ini) return null;
-  const P = []; antes.filter(l => l.b.y0 >= ini.b.y1 - 6).forEach(l => l.w.forEach(p => { if (/^\d\d$/.test(p.text)) P.push(p.bbox); })); if (P.length < 4) return null;
+  const fim = L.find(l => /LOT[EF]RIC|TERMINAL/.test(l.t)) || L.find(l => /CON[CG]\s*\d|VALOR|PRE.O/.test(l.t)); if (!fim) return [];
+  const antes = L.filter(l => l.b.y1 <= fim.b.y0 + 4), ini = antes.filter(l => /HORA|H[O0]RA|\d\s*:\s*\d\d|COMBINADA|SIMPLES|\d(?:JAN|FEV|MAR|ABR|MAI|JUN|JUL|AGO|SET|OUT|NOV|DEZ)/.test(l.t)).pop(); if (!ini) return [];
+  const lin = {x:ini.b.x0 / w, y:ini.b.y0 / h, w:(ini.b.x1 - ini.b.x0) / w, h:(ini.b.y1 - ini.b.y0) / h};
+  const out = [], lw = fim.b.x1 - fim.b.x0, a2 = lw * .04, g0 = {x:fim.b.x0 + lw * .006, y:ini.b.y1 + a2 * .1, w:lw * 1.01, h:fim.b.y0 - ini.b.y1 - a2 * .2};
+  if (/LOT[EF]RIC/.test(fim.t) && /TERMINAL/.test(fim.t) && g0.h > a2) out.push({x:g0.x / w, y:g0.y / h, w:Math.min(g0.w, w - g0.x) / w, h:g0.h / h, alt:a2 / h, larga:true, lin});
+  const P = []; antes.filter(l => l.b.y0 >= ini.b.y1 - 6).forEach(l => l.w.forEach(p => { if (/^\d\d$/.test(p.text)) P.push(p.bbox); })); if (P.length < 4) return out;
   const alt = mediana(P.map(b => b.x1 - b.x0)) / 1.9, xs = P.map(b => b.x0).sort((a, b) => a - b);
   const x0 = xs.find((x, i) => i + 1 < xs.length && xs[i + 1] - x < alt * .8) ?? xs[0], x1 = Math.max(...P.map(b => b.x1));      // coluna que se repete: a letra do jogo (A, B, C…) fica fora
   const X = Math.max(0, x0 - alt * .55), Y = Math.max(0, ini.b.y1 + alt * .1), X1 = Math.min(w, x1 + alt * .8), Y1 = Math.min(h, fim.b.y0 - alt * .1);
-  return Y1 - Y > alt ? {x:X / w, y:Y / h, w:(X1 - X) / w, h:(Y1 - Y) / h, alt:alt / h} : null;
+  if (Y1 - Y > alt) out.unshift({x:X / w, y:Y / h, w:(X1 - X) / w, h:(Y1 - Y) / h, alt:alt / h, lin});
+  return out;
 }
 /* linhas de dígitos de uma leitura, com a altura em que estão */
 function linhasDig(data, w, h, alt){
@@ -3753,47 +3765,182 @@ function contaBate(g, J, cab){
   if (!cab.cotas) return Math.abs(tot - cab.preco) < .01;
   const cota = cab.cota || cab.preco, q = Math.round(tot / cota); if (q >= 2 && q <= 200 && Math.abs(tot / q - cota) < .01){ cab.cotas = q; return true; } return false;
 }
+/* ---------- a letra da impressora: moldes dos 10 algarismos ---------- */
+const MW = 12, MH = 18;
+/* ângulo do texto, pela nitidez das linhas (não depende de ler nada) */
+function anguloTexto(img){
+  const esc = 640, v = img.naturalWidth > img.naturalHeight, W = v ? esc : Math.round(esc * img.naturalWidth / img.naturalHeight), cv = limparPapel(pedaco(img, 0, {x:0, y:0, w:1, h:1}, W * 1.5), .35), w = cv.width, h = cv.height, d = cv.getContext("2d").getImageData(0, 0, w, h).data, P = [];
+  for (let y = Math.round(h * .08); y < h * .92; y++) for (let x = Math.round(w * .08); x < w * .92; x++) if (d[4 * (y * w + x)] < 110) P.push([x - w / 2, y - h / 2]);
+  if (P.length < 500) return 0; const passo = Math.max(1, Math.floor(P.length / 40000)), D = Math.ceil(Math.hypot(w, h)), R = [];
+  const nota = (a, tr) => { const H = new Float64Array(D + 2), c = Math.cos(a), s = Math.sin(a); for (let i = 0; i < P.length; i += passo){ const [x, y] = P[i]; H[Math.round((tr ? -x * c - y * s : x * s + y * c) + D / 2)]++; } let t = 0; for (let i = 1; i < H.length; i++) t += (H[i] - H[i - 1]) ** 2; return t; };
+  for (const tr of [0, 1]) for (let g = -9; g <= 9; g += .5) R.push([nota(g * Math.PI / 180, tr), g * Math.PI / 180]);
+  return R.sort((a, b) => b[0] - a[0])[0][1];
+}
+/* manchas de tinta ligadas */
+function manchas(cv, lim){
+  const w = cv.width, h = cv.height, d = cv.getContext("2d").getImageData(0, 0, w, h).data, L = new Int32Array(w * h), C = [], pilha = [];
+  const tinta = i => d[4 * i] < lim;
+  for (let i = 0; i < L.length; i++){ if (L[i] || !tinta(i)) continue;
+    const c = {x0:w, y0:h, x1:0, y1:0, q:0}; L[i] = C.push(c); pilha.push(i);
+    while (pilha.length){ const p = pilha.pop(), x = p % w, y = (p - x) / w; c.q++; if (x < c.x0) c.x0 = x; if (x > c.x1) c.x1 = x; if (y < c.y0) c.y0 = y; if (y > c.y1) c.y1 = y;
+      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++){ const X = x + dx, Y = y + dy; if (X < 0 || Y < 0 || X >= w || Y >= h) continue; const q = Y * w + X; if (!L[q] && tinta(q)){ L[q] = C.length; pilha.push(q); } } } }
+  return {w, h, d, C};
+}
+/* separa os algarismos de um recorte limpo: manchas de tinta com altura de algarismo, em linhas */
+function glifos(cv, alt, lim = 150){
+  const {w, h, d, C} = manchas(cv, lim);
+  let B = C.filter(c => { const a = c.y1 - c.y0 + 1; return a > alt * .55 && a < alt * 1.7; }); if (B.length < 4) return [];
+  const am = mediana(B.map(c => c.y1 - c.y0 + 1)); B = B.filter(c => { const a = c.y1 - c.y0 + 1; return a > am * .8 && a < am * 1.25; }); if (B.length < 4) return [];
+  const lg = B.map(c => c.x1 - c.x0 + 1).sort((a, b) => a - b), lm = lg[Math.floor(lg.length * .6)], cx = c => (c.x0 + c.x1) / 2, cy = c => (c.y0 + c.y1) / 2, cheio = c => Math.abs(c.x1 - c.x0 + 1 - lm) < lm * .18;
+  // linhas
+  const linhas = []; B.slice().sort((a, b) => cy(a) - cy(b)).forEach(c => { const l = linhas.find(z => Math.abs(z.y - cy(c)) < am * .5); if (l){ l.g.push(c); l.y = l.g.reduce((t, k) => t + cy(k), 0) / l.g.length; } else linhas.push({y:cy(c), g:[c]}); });
+  // a impressora escreve em posição fixa: distância entre os 2 algarismos da dezena (s) e entre dezenas (P)
+  const ds = [], dp = []; linhas.forEach(l => { l.g.sort((a, b) => a.x0 - b.x0); const f = l.g.filter(cheio); f.forEach((a, k) => f.slice(k + 1).forEach(b => { const x = cx(b) - cx(a); if (x > lm * .9 && x < lm * 1.4) ds.push(x); if (x > lm * 2.3 && x < lm * 3.4) dp.push(x); })); });
+  if (ds.length < 2) return []; const S = mediana(ds), dP = dp.filter(x => x > S * 2.2); let P = dP.length ? mediana(dP) : S * 2.55;
+  { let m = null; for (let t = S * 2.3; t <= S * 3.2; t += S * .01){ let q = 0; linhas.forEach(l => { const f = l.g.filter(cheio); f.forEach((a, k) => f.slice(k + 1).forEach(b => { const r = (cx(b) - cx(a)) / t, e = Math.abs(r - Math.round(r)); if (Math.round(r) >= 1 && e < .06) q += 1 - e / .06; })); }); if (!m || q > m[0]) m = [q, t]; } if (m && m[0] > 0) P = m[1]; }
+  // margem esquerda: a posição que melhor encaixa os algarismos inteiros
+  const T = [].concat(...linhas.map(l => l.g.filter(cheio))), xm = Math.min(...T.map(cx)); let melhor = null;
+  for (const x0 of [xm, xm - S]){ const q = T.reduce((t, c) => { const r = (((cx(c) - x0) % P) + P) % P; return t + (Math.min(Math.abs(r), Math.abs(r - S), Math.abs(r - P)) < S * .22 ? 1 : 0); }, 0); if (!melhor || q > melhor[0] + 1) melhor = [q, x0]; }
+  const X0 = melhor[1], escuro = (a, b, c, e) => { let t = 0, n = 0; for (let y = Math.max(0, Math.round(c)); y < Math.min(h, e); y++) for (let x = Math.max(0, Math.round(a)); x < Math.min(w, b); x++){ n++; if (d[4 * (y * w + x)] < lim * .7) t++; } return n ? t / n : 0; };
+  return linhas.filter(l => l.g.filter(cheio).length).sort((a, b) => a.y - b.y).map(l => {
+    const f = l.g.filter(cheio), y0 = mediana(f.map(c => c.y0)), y1 = mediana(f.map(c => c.y1)), desl = [], cas = c => { const r = (cx(c) - X0) / P, k = Math.round(r - (r - Math.floor(r) > .2 && r - Math.floor(r) < .65 ? S / P : 0)), e0 = cx(c) - X0 - k * P, e1 = e0 - S; return Math.abs(e0) < Math.abs(e1) ? [2 * k, e0] : [2 * k + 1, e1]; };
+    const Z = new Map(); f.forEach(c => { const [k, e] = cas(c); if (k >= 0 && Math.abs(e) < S * .4){ desl.push([k, e]); Z.set(k, c); } });
+    const perto = k => { if (!desl.length) return 0; const o = desl.slice().sort((a, b) => Math.abs(a[0] - k) - Math.abs(b[0] - k)).slice(0, 3).map(x => x[1]); return mediana(o); }, g = [];
+    for (let k = 0; k < 40; k++){ const x = X0 + Math.floor(k / 2) * P + (k % 2) * S + perto(k); if (x + lm / 2 > w + lm * .25) break;
+      const c = Z.get(k), q = c ? {x0:c.x0, x1:c.x1, y0:c.y0, y1:c.y1} : {x0:x - lm / 2, x1:x + lm / 2 - 1, y0, y1}; if (!c && escuro(q.x0, q.x1, y0, y1) < .07){ if (k % 2 === 0) break; g.push(null); continue; }
+      q.inteiro = !!c; q.v = quadro(d, w, h, q); g.push(q); }
+    return {y:l.y / h, g};
+  }).filter(l => l.g.length);
+}
+/* algarismo -> quadro 12 x 18, média zero; o cinza da marca d'água não conta */
+function quadro(d, w, h, c){
+  const x0 = c.x0, x1 = c.x1 + 1, y0 = c.y0, y1 = c.y1 + 1, v = new Float32Array(MW * MH);
+  for (let j = 0; j < MH; j++) for (let i = 0; i < MW; i++){ let t = 0; for (let b = 0; b < 3; b++) for (let a = 0; a < 3; a++){ const x = Math.round(x0 + (x1 - x0) * (i + (a + .5) / 3) / MW - .5), y = Math.round(y0 + (y1 - y0) * (j + (b + .5) / 3) / MH - .5), z = x < 0 || y < 0 || x >= w || y >= h ? 255 : d[4 * (y * w + x)]; t += Math.min(1, Math.max(0, (170 - z) / 110)); } v[j * MW + i] = t / 9; }
+  return normal(v);
+}
+function normal(v){ let m = 0, s = 0; v.forEach(x => m += x); m /= v.length; v = v.map(x => x - m); v.forEach(x => s += x * x); s = Math.sqrt(s) || 1; return v.map(x => x / s); }
+function qualAlgarismo(v){ const R = MOLDES.map((m, k) => { let t = 0; for (let i = 0; i < v.length; i++) t += v[i] * m[i]; return [t, k]; }).sort((a, b) => b[0] - a[0]); return {c:R[0][1], n:R[0][0], f:R[0][0] - R[1][0], s:R[1][1]}; }
+const MOLDES = ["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"].map(t => normal(Float32Array.from(t, c => "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/".indexOf(c))));
+/* lê o recorte pelos moldes, em vários tamanhos e cortes; cada leitura vale um voto */
+function lerMoldes(img, rot, b, ang, larg0){
+  const out = [];
+  for (const [alt, corte, lim] of [[40, .35, 150], [34, .35, 130], [48, .35, 150], [40, .5, 170], [40, .25, 190], [48, .5, 120], [34, .45, 190]]){
+    const cv = limparPapel(pedaco(img, rot, b, Math.min(2400, larg0 * alt), ang), corte);
+    out.push(glifos(cv, alt, lim).map(l => { if (l.g.length % 2 || l.g.includes(null)) return null; const q = l.g.map(x => qualAlgarismo(x.v)); return {y:l.y, d:q.map(x => x.c).join(""), s:q.map((x, i) => ({c:String(x.c), x:(l.g[i].x0 + l.g[i].x1) / 2 / cv.width, p:Math.max(1, Math.min(100, x.f * 500)), n:x.n}))}; }).filter(Boolean));
+  }
+  return out;
+}
+/* dia e hora da compra pelos moldes: acha o ano na linha e conta as posições a partir dele */
+function dataMoldes(img, rot, lin, ang, larg0){
+  const dias = new Map(), horas = new Map(), soma = (m, k) => m.set(k, (m.get(k) || 0) + 1), mais = m => { const a = [...m].sort((x, y) => y[1] - x[1])[0]; return a && a[1] >= 2 ? a[0] : null; };
+  const b = {x:Math.max(0, lin.x - lin.w * .03), y:Math.max(0, lin.y - lin.h * .15), w:lin.w * 1.06, h:lin.h * 1.3};
+  for (const [alt, corte, lim] of [[40, .35, 150], [34, .35, 130], [48, .35, 150], [40, .5, 170], [40, .25, 190], [48, .5, 120], [48, .3, 180]]){
+    const cv = limparPapel(pedaco(img, rot, b, Math.min(2400, larg0 * alt), ang), corte), {w, h, d, C} = manchas(cv, lim);
+    let G = C.filter(c => { const a = c.y1 - c.y0 + 1, l = c.x1 - c.x0 + 1; return a > h * .35 && l < a * 1.3; }); if (G.length < 9) continue; const am = mediana(G.map(c => c.y1 - c.y0 + 1)), ym = mediana(G.map(c => (c.y0 + c.y1) / 2));
+    G = G.filter(c => Math.abs(c.y1 - c.y0 + 1 - am) < am * .2 && Math.abs((c.y0 + c.y1) / 2 - ym) < am * .5).sort((p, q) => p.x0 - q.x0); const lm = mediana(G.map(c => c.x1 - c.x0 + 1));
+    const q = G.map(c => { const l = c.x1 - c.x0 + 1; if (l < lm * .8){ const m = (c.x0 + c.x1) / 2; c = {x0:m - lm / 2, x1:m + lm / 2 - 1, y0:c.y0, y1:c.y1}; } const z = qualAlgarismo(quadro(d, w, h, c)); return z.n > .35 ? String(z.c) : "x"; }).join("");
+    const i = q.slice(5).search(/20[23]\d/); if (i < 0) continue; const k = i + 5, hr = /([01]\d|2[0-3])([0-5]\d)[0-5]\d$/.exec(q.slice(k + 4));
+    if (/^([0-2]\d|3[01])$/.test(q.slice(k - 5, k - 3))) soma(dias, q.slice(k - 5, k - 3)); if (hr) soma(horas, hr[1] + ":" + hr[2]);
+  }
+  return {dia:mais(dias), hora:mais(horas)};
+}
+/* as linhas que os moldes firmaram: a maioria igual, e todo algarismo com folga sobre o segundo colocado */
+function firmarMoldes(leit, alt, cfg){
+  const R = votarLinhas(leit, alt, cfg);
+  const G = []; leit.forEach(L => L.forEach(l => { let g = G.find(z => Math.abs(z.y - l.y) < alt * .6); if (!g) G.push(g = {y:l.y, v:[]}); g.v.push(l); }));
+  const H = G.filter(g => g.v.length >= Math.max(2, leit.length * .34)).sort((a, b) => a.y - b.y);
+  return R.map((l, i) => { const t = l.n.map(pad).join(""), iguais = H[i] ? H[i].v.filter(v => v.d === t) : []; const m = iguais.length ? [...t].map((_, j) => mediana(iguais.map(v => v.s[j].p))) : [];
+    return {n:l.n, y:H[i] ? H[i].y : -1, t, m, firme:l.firme && m.length > 0 && m.every(p => p >= 30)}; });
+}
+/* confirma cada algarismo com o leitor de texto: diferente ou sem confirmação fica em dúvida */
+function confirmar(linhas, leit, alt, cfg){
+  const vale = n => n.every((v, i) => v >= cfg.min && v <= cfg.max && (!i || v > n[i - 1]));
+  return linhas.map(l => {
+    if (!l.t) return l; const V = []; leit.forEach(L => L.forEach(x => { if (Math.abs(x.y - l.y) < alt * .6 && x.d.length === l.t.length) V.push(x.d); })); if (V.length < 2) return Object.assign({}, l, {firme:false});
+    const maior = [...l.t].map((_, j) => { const q = new Map(); V.forEach(d => q.set(d[j], (q.get(d[j]) || 0) + 1)); return [...q].sort((a, b) => b[1] - a[1])[0]; }), dif = maior.some(([c, q], j) => c !== l.t[j] || q / V.length < .5);
+    if (!dif) return l;
+    const novo = [...l.t].map((c, j) => maior[j][0] !== c && (l.m[j] || 0) < 60 && maior[j][1] / V.length >= .6 ? maior[j][0] : c).join("").match(/\d\d/g).map(Number);
+    return Object.assign({}, l, {n:vale(novo) ? novo : l.n, firme:false});
+  });
+}
 async function lerBilhete(img, w, aviso){
-  const Q = {x:0, y:0, w:1, h:1}; let melhor = null;
+  const Q = {x:0, y:0, w:1, h:1}, torta = -anguloTexto(img); let melhor = null;
   for (const rot of [0, 1, 3, 2]){
     aviso(rot ? "Tentando com a foto virada…" : "Lendo o bilhete…");
     const deitada = rot % 2, prop = deitada ? img.naturalWidth / img.naturalHeight : img.naturalHeight / img.naturalWidth, larg = Math.min(2000, 2700 / prop);
-    const cv = limparPapel(pedaco(img, rot, Q, larg), .35); await w.setParameters({tessedit_pageseg_mode:"4", tessedit_char_whitelist:"", preserve_interword_spaces:"1"});
-    const r = (await w.recognize(cv)).data, bl = acharBloco(r, cv.width, cv.height);
+    const cv = limparPapel(pedaco(img, rot, Q, larg, torta), .35); await w.setParameters({tessedit_pageseg_mode:"4", tessedit_char_whitelist:"", preserve_interword_spaces:"1"});
+    const r = (await w.recognize(cv)).data, bs = blocosDez(r, cv.width, cv.height), bl = bs[0];
     if (!bl && !/VALOR|PRE.O|TOTAL|LOT.RICO|CONC|COTA|APOSTA/i.test(r.text)) continue;
     // endireita: ângulo mediano das linhas compridas
-    const an = r.lines.filter(l => l.bbox.x1 - l.bbox.x0 > cv.width * .15 && l.baseline).map(l => Math.atan2(l.baseline.y1 - l.baseline.y0, l.baseline.x1 - l.baseline.x0)).filter(a => Math.abs(a) < .3), ang = an.length > 3 ? -mediana(an) : 0;
-    if (Math.abs(ang) > .008){
-      aviso("Endireitando a foto…"); const c2 = limparPapel(pedaco(img, rot, Q, larg, ang), .35), r2 = (await w.recognize(c2)).data, b2 = acharBloco(r2, c2.width, c2.height);
-      if (b2){ melhor = {rot, bl:b2, txt:r2.text + "\n" + r.text, larg, ang}; break; }
+    const an = r.lines.filter(l => l.bbox.x1 - l.bbox.x0 > cv.width * .15 && l.baseline).map(l => Math.atan2(l.baseline.y1 - l.baseline.y0, l.baseline.x1 - l.baseline.x0)).filter(a => Math.abs(a) < .3), fino = an.length > 3 ? -mediana(an) : 0, ang = torta + fino;
+    if (Math.abs(fino) > .008){
+      aviso("Endireitando a foto…"); const c2 = limparPapel(pedaco(img, rot, Q, larg, ang), .35), r2 = (await w.recognize(c2)).data, s2 = blocosDez(r2, c2.width, c2.height), b2 = s2[0];
+      if (b2){ melhor = {rot, bl:b2, bs:s2, txt:r2.text + "\n" + r.text, larg, ang}; break; }
     }
-    if (bl){ melhor = {rot, bl, txt:r.text, larg, ang:0}; break; }
+    if (bl){ melhor = {rot, bl, bs, txt:r.text, larg, ang:torta}; break; }
   }
   if (!melhor) return null;
   const {rot, bl, ang} = melhor; let txt = melhor.txt;
   // cabeçalho e rodapé de novo, mais de perto: completa o que faltou
   aviso("Lendo concurso, cota e preço…");
   const HH = rot % 2 ? img.naturalWidth : img.naturalHeight, WW = rot % 2 ? img.naturalHeight : img.naturalWidth, altPx = bl.alt * HH, fx = bl.w * .14, X = Math.max(0, bl.x - fx), LX = Math.min(1 - X, bl.w + 2.2 * fx), yb = bl.y + bl.h;
-  const faixas = [[Math.max(0, bl.y - bl.alt * 8), bl.alt * 8.4], [yb - bl.alt * .3, bl.alt * 10.5]], cab = lerCabecalho(txt);
+  const faixas = [[Math.max(0, bl.y - bl.alt * 8), bl.alt * 8.4], [yb - bl.alt * .3, bl.alt * 10.5]], cab = lerCabecalho(txt), datas = melhor.txt.split("\n").map(l => lerCompra(l.toUpperCase())).filter(Boolean);
+  const acordo = k => { const q = new Map(); datas.filter(d => k < 16 || !d.semHora).forEach(d => { const t = dhTxt(d).slice(0, k); q.set(t, (q.get(t) || []).concat(d)); }); const m = [...q.values()].sort((a, b) => b.length - a.length)[0]; return m && m.length >= 2 ? m.find(d => !d.semHora) || m[0] : null; };      // data só vale firme com 2 leituras iguais
   await w.setParameters({tessedit_pageseg_mode:"6"});
   for (const esc of [36, 48]){
     let t2 = ""; for (const [y, h] of faixas) t2 += (await w.recognize(limparPapel(pedaco(img, rot, {x:X, y, w:LX, h:Math.min(h, 1 - y)}, Math.min(2200, LX * WW / altPx * esc), ang), .35))).data.text + "\n";
-    const c2 = lerCabecalho(t2); Object.keys(c2).forEach(k => { if (cab[k] == null) cab[k] = c2[k]; }); txt += "\n" + t2; if (cab.compra && cab.c && cab.preco != null) break;
+    const c2 = lerCabecalho(t2); if (c2.compra) datas.push(c2.compra); Object.keys(c2).forEach(k => { if (cab[k] == null) cab[k] = c2[k]; }); txt += "\n" + t2; if (acordo(16) && cab.c && cab.preco != null) break;
+  }
+  // concurso e sorteio: é o que diz com qual resultado conferir, então insiste
+  for (const [esc, corte, sx] of [[30, .35, 1], [44, .5, .7], [60, .35, .6], [36, .25, .8], [26, .5, 1]]){
+    if (cab.c && cab.sorteio) break; const c2 = lerCabecalho((await w.recognize(limparPapel(pedaco(img, rot, {x:X, y:yb - bl.alt * .3, w:LX, h:Math.min(bl.alt * 7, 1 - yb)}, Math.min(2400, LX * WW / altPx * esc), ang, sx), corte))).data.text); ["c", "sorteio", "preco"].forEach(k => { if (cab[k] == null && c2[k] != null) cab[k] = c2[k]; });
   }
   // a linha da data, sozinha
   for (const [esc, corte, sx] of [[44, .35, 1], [44, .5, .8], [60, .35, .8], [34, .5, 1], [52, .2, 1]]){
-    if (cab.compra && !cab.compra.semHora) break; await w.setParameters({tessedit_char_whitelist:"0123456789:ADEFGHIJLMNORSTUVZB ", tessedit_pageseg_mode:"6"});
-    const y = Math.max(0, bl.y - bl.alt * 3.4); const nova = lerCompra((await w.recognize(limparPapel(pedaco(img, rot, {x:X, y, w:LX, h:bl.y + bl.alt * .5 - y}, Math.min(2400, LX * WW / altPx * esc), ang, sx), corte))).data.text.toUpperCase()); if (nova && (!cab.compra || !nova.semHora && nova.toDateString() === cab.compra.toDateString())) cab.compra = nova;
+    if (acordo(16)) break; await w.setParameters({tessedit_char_whitelist:"0123456789:ADEFGHIJLMNORSTUVZB ", tessedit_pageseg_mode:"6"});
+    const y = Math.max(0, bl.y - bl.alt * 3.4); const nova = lerCompra((await w.recognize(limparPapel(pedaco(img, rot, {x:X, y, w:LX, h:bl.y + bl.alt * .5 - y}, Math.min(2400, LX * WW / altPx * esc), ang, sx), corte))).data.text.toUpperCase()); if (nova) datas.push(nova);
   }
+  { const a = acordo(16), b = acordo(10), d = a || (b && Object.assign(new Date(b.getFullYear(), b.getMonth(), b.getDate(), 12, 0), {semHora:true})); cab.compra = d || datas[0] || null; cab.duvData = !d && !!datas[0];
+    const z = dataMoldes(img, rot, bl.lin, ang, bl.lin.w * WW / altPx), q = /([A-Z0-9]{3})\s?(20\d\d)\b[^\n]{0,30}H.R/.exec(txt.toUpperCase()), ms = cab.compra ? cab.compra.getMonth() : q ? mesBil(q[1]) : -1, ano = cab.compra ? cab.compra.getFullYear() : q ? +q[2] : 0;
+    if (z.dia && ms >= 0){ const ht = new Map(); (txt.match(/[\d@©]\d:\d\d(?=:\d\d)/g) || []).map(horaZero).forEach(x => ht.set(x, (ht.get(x) || 0) + 1)); const hora = z.hora && ht.has(z.hora) ? z.hora : ([...ht].find(x => x[1] >= 2) || [])[0], hm = hora && +hora.slice(0, 2) < 24 && +hora.slice(3) < 60 ? hora.split(":").map(Number) : null, t = new Date(ano, ms, +z.dia, hm ? hm[0] : 12, hm ? hm[1] : 0); if (t.getDate() === +z.dia && t <= new Date()){ t.semHora = !hm; cab.duvData = !!d && dhTxt(d).slice(0, 10) !== dhTxt(t).slice(0, 10); cab.compra = t; } } }
   if (!cab.g && cab.c){ const L = Object.keys(GAMES).filter(z => proximoDe(z).c === cab.c); if (L.length === 1) cab.g = L[0]; }
-  const g = cab.g || $("mLot").value, cfg = GAMES[g], leit = [], base = bl.w * WW / altPx;
-  const dez = cab.dez >= cfg.minDez && cab.dez <= cfg.maxDez ? cab.dez : /SIMPLES/i.test(txt) || cfg.minDez === cfg.maxDez ? cfg.padrao : 0; let J = [];
+  const g = cab.g || $("mLot").value, cfg = GAMES[g];
+  if (!cab.c && cab.sorteio){ const u = HIST[g].ultimos.filter(x => x.d === cab.sorteio), p = proximoDe(g); if (u.length === 1) cab.c = u[0].c; else if (p.c && p.d.slice(0, 10) === cab.sorteio) cab.c = p.c; cab.cPelaData = !!cab.c; }
+  if (cab.c && cab.c > ultOficial(g) + 60) cab.c = null;      // número impossível: melhor deixar em branco
+  const dez = cab.dez >= cfg.minDez && cab.dez <= cfg.maxDez ? cab.dez : /SIMPLES/i.test(txt) || cfg.minDez === cfg.maxDez ? cfg.padrao : 0;
   await w.setParameters({tessedit_char_whitelist:"0123456789", tessedit_pageseg_mode:"6"});
-  const V = [[38, .35, .6], [46, .35, .6], [42, .5, .65], [34, .4, .65], [50, .5, .6], [40, .3, .7], [56, .4, .55]];
-  for (let i = 0; i < V.length; i++){
-    aviso(`Conferindo as dezenas… ${i + 1} de ${V.length}`);
-    const cv = limparPapel(pedaco(img, rot, bl, Math.min(2400, base * V[i][0]), ang, V[i][2]), V[i][1]), r = (await w.recognize(cv)).data; leit.push(linhasDig(r, cv.width, cv.height, bl.alt / bl.h));
-    if (i >= 3){ J = montarJogos(votarLinhas(leit, bl.alt / bl.h, cfg), dez); if (dez && J.length && J.every(j => j.firme && j.n.length === dez) && contaBate(g, J, cab)) break; }      // já fechou com o bilhete: não precisa ler mais
+  const V = [[38, .35, .6], [46, .35, .6], [42, .5, .65], [34, .4, .65], [50, .5, .6], [40, .3, .7], [56, .4, .55]], VL = [[38, .35, .42], [46, .35, .42], [42, .5, .5], [50, .4, .36], [34, .4, .5], [56, .5, .42], [40, .3, .55]];
+  const fechou = J => J.length > 0 && J.every(j => j.firme && j.n.length === (dez || J[0].n.length)) && J[0].n.length >= cfg.minDez && contaBate(g, J, cab), completos = J => J.filter(j => j.firme && j.n.length >= cfg.minDez && (!dez || j.n.length === dez)).length;
+  // 1) pelos moldes da letra da impressora
+  aviso("Lendo as dezenas…"); let M = [], ML = [], MB = null;
+  for (const b of melhor.bs){ const K0 = firmarMoldes(lerMoldes(img, rot, b, ang, b.w * WW / (b.alt * HH)), b.alt / b.h, cfg), K = montarJogos(K0, dez); if (!M.length || completos(K) > completos(M)){ M = K; ML = K0; MB = b; } if (fechou(M)) break; }
+  // 2) o leitor de texto confirma; se os moldes não deram conta, tenta sozinho em cada recorte
+  const lerTexto = async (b, [alt, corte, sx]) => { const cv = limparPapel(pedaco(img, rot, b, Math.min(2400, b.w * WW / (b.alt * HH) * alt), ang, sx), corte); return linhasDig((await w.recognize(cv)).data, cv.width, cv.height, b.alt / b.h); };
+  let J = M, nota = -1, O = [];
+  if (completos(M) === M.length && M.length){
+    const leit = [], vs = MB.larga ? VL : V; let K = M;
+    for (let i = 0; i < vs.length; i++){ aviso(`Conferindo as dezenas… ${i + 1} de ${vs.length}`); leit.push(await lerTexto(MB, vs[i])); if (i >= 2){ K = montarJogos(confirmar(ML, leit, MB.alt / MB.h, cfg), dez); if (fechou(K)) break; } }
+    J = K;
+  } else for (const b of melhor.bs){
+    const leit = [], vs = b.larga ? VL : V; let K = [];
+    for (let i = 0; i < vs.length; i++){
+      aviso(`Conferindo as dezenas… ${i + 1} de ${vs.length}`); leit.push(await lerTexto(b, vs[i]));
+      if (i >= 3){ K = montarJogos(votarLinhas(leit, b.alt / b.h, cfg), dez); if (fechou(K)) break; }      // já fechou com o bilhete: não precisa ler mais
+    }
+    const certo = fechou(K), q = certo ? 1e3 : completos(K); if (q > nota){ nota = q; O = K; } if (certo) break;
+  }
+  if (O.length){      // junta os dois: igual nos dois é firme; diferente fica em dúvida
+    const em = (L, j) => L.find(z => chaveN(z.n) === chaveN(j.n)), base = M.length && (M.length === O.length || completos(M) >= completos(O)) ? M : O, outro = base === M ? O : M;
+    J = base.map((j, i) => em(outro, j) ? {n:j.n, firme:j.n.length >= cfg.minDez} : base.length === outro.length && !j.firme && outro[i].firme ? {n:outro[i].n, firme:false} : {n:j.n, firme:false});
   }
   if (!J.length) return null;
   const tam = dez || mediana(J.map(j => j.n.length)); J.forEach(j => { if (j.n.length !== tam) j.firme = false; });
@@ -3802,7 +3949,21 @@ async function lerBilhete(img, w, aviso){
 let FOTO = null;      // o que a última foto trouxe: apostas em dúvida, hora da compra, tarifa
 const chaveN = n => n.slice().sort((a, b) => a - b).join(",");
 function bolaoForm(){ const c = parseInt($("mCot").value, 10), m = parseInt($("mMin").value, 10) || 1; return bolOk({c, m}) ? {c, m} : null; }
-function contaManual(){
+/* prêmio prescreve 90 dias depois do sorteio */
+function prazoTxt(d){ const t = dataObj(d); if (!t) return ""; t.setDate(t.getDate() + 90); const h = new Date(); h.setHours(0, 0, 0, 0); const f = Math.round((t - h) / 864e5), p = n => String(n).padStart(2, "0"), x = `${p(t.getDate())}/${p(t.getMonth() + 1)}/${t.getFullYear()}`;
+  return f < 0 ? `⛔ O prazo pra retirar o prêmio acabou em ${x}.` : f === 0 ? "⏰ Hoje é o último dia pra retirar o prêmio." : `⏰ Retira o prêmio até ${x} (${f === 1 ? "falta 1 dia" : "faltam " + f + " dias"}).`; }
+/* bilhete de concurso que já saiu: confere antes mesmo de salvar */
+function conferePrevia(){
+  const box = $("mRes"); box.innerHTML = ""; const g = $("mLot").value, c = parseInt($("mCon").value, 10), L = parseApostas(g, $("mTxt").value); if (!(c > 0) || !L.length || L.some(a => a.erros.length)) return;
+  const d = HIST[g].ultimos.find(x => x.c === c), ex = exManual(g), linha = t => { const e = document.createElement("div"); e.className = "hint"; e.textContent = t; box.appendChild(e); };
+  const com = dataObj($("mCom").value.trim());
+  if (!d){ linha(c <= ultOficial(g) ? `⚠️ O concurso ${c} não está na base. Toca em “🔄 Atualizar resultados”.` : `⏳ O concurso ${c} ainda não tem resultado na base. Salva que o app confere quando sair.`); return; }
+  if (com && dataObj(d.d) && com > dataObj(d.d)) linha(`⚠️ A compra (${$("mCom").value.trim()}) ficou depois do sorteio ${c} (${d.d}). Confere o número do concurso no bilhete.`);
+  const R = L.map(a => calcRes({g, n:a.n, ex}, d)), pr = R.filter(x => x.faixa).length, h = document.createElement("div"); h.innerHTML = `<div class="hint"><b>${pr ? "🎉 Tem prêmio!" : "Não deu prêmio."}</b> Sorteio ${d.c} (${xe(d.d)})${d.man ? ", resultado digitado (provisório)" : ""}:</div>${bolasUlt(d.n, true)}${d.n2 ? bolasUlt(d.n2, true) : ""}`; box.appendChild(h);
+  R.forEach((x, i) => linha(`${x.faixa ? "🎉" : "•"} Aposta ${i + 1}: ${x.h2 != null ? `${x.h1} / ${x.h2} acertos` : x.h1 + (x.h1 === 1 ? " acerto" : " acertos")}${x.faixa ? " — " + x.faixa : x.obs ? " — " + x.obs : ""}`));
+  if (pr) linha(prazoTxt(d.d) + " O valor aparece depois de salvar.");
+}
+function contaManual(){ conferePrevia();
   const g = $("mLot").value, L = parseApostas(g, $("mTxt").value), box = $("mConta"); box.innerHTML = ""; if (!L.length || L.some(a => a.erros.length)) return;
   const ex = exManual(g), b = bolaoForm(), cheio = cent(L.reduce((t, a) => t + custoDe({g, n:a.n, ex}), 0)), meu = cent(cheio * (b ? b.m / b.c : 1)), pago = lerReais($("mPago").value), tar = FOTO && FOTO.tarifa || 0;
   const conta = `${L.length} ${L.length === 1 ? "aposta" : "apostas"} = ${reais(cheio)}${b ? ` ÷ ${b.c} cotas${b.m > 1 ? " × " + b.m : ""} = ${reais(meu)}` : ""}`, d = document.createElement("div"); d.className = "hint";
@@ -3821,15 +3982,15 @@ async function lerFoto(arq){
     const r = await lerBilhete(img, w, av);
     if (r){
       const {cab} = r, bate = contaBate(r.g, r.jogos, cab), duv = r.jogos.filter(j => !j.firme);
-      $("mLot").value = r.g; ajustarManual();
+      $("mLot").value = r.g; ajustarManual(); $("mCon").value = ""; $("mDat").value = "";      // sem ler o concurso, fica vazio: nunca supõe o próximo
       if (cab.c){ const p = proximoDe(r.g), d = HIST[r.g].ultimos.find(x => x.c === cab.c); $("mCon").value = cab.c; $("mDat").value = d ? d.d : p.c === cab.c ? p.d || espData(r.g, cab.c).slice(0, 10) : espData(r.g, cab.c).slice(0, 10); }
       if (cab.cotas){ $("mCot").value = cab.cotas; $("mMin").value = cab.minhas && cab.minhas <= cab.cotas ? cab.minhas : 1; }
       if (cab.preco != null) $("mPago").value = paraCampo(cab.preco);
       if (cab.compra) $("mCom").value = dhTxt(cab.compra).slice(0, 10);
       FOTO = {duv:new Set(duv.map(j => chaveN(j.n))), compra:cab.compra || null, tarifa:cab.tarifa || 0};
       $("mTxt").value = r.jogos.map(j => j.n.map(pad).join(" ")).join("\n"); $("mSalvar").dataset.origem = "foto"; previaManual();
-      const falta = [!r.sabeG && "a loteria", !cab.c && "o concurso", cab.preco == null && "o preço", !cab.compra && "a data da compra"].filter(Boolean);
-      st.textContent = `Li ${r.jogos.length} ${r.jogos.length === 1 ? "aposta" : "apostas"}${cab.cotas ? ` de um bolão de ${cab.cotas} cotas` : ""}.` + (bate ? " O preço bate com o bilhete." : "") + (duv.length ? ` ${duv.length} ${duv.length === 1 ? "ficou" : "ficaram"} em dúvida: olha as marcadas com 👀.` : "") + (falta.length ? ` Não consegui ler ${falta.join(", ")}: confere os campos.` : "") + (GAMES[r.g].extra ? ` Preenche também: ${GAMES[r.g].extraRot}.` : "") + " Compara as dezenas com o bilhete antes de salvar.";
+      const falta = [!r.sabeG && "a loteria", !cab.c && "o concurso", cab.preco == null && "o preço", !cab.compra && "a data da compra"].filter(Boolean), hs = cab.c && HIST[r.g].ultimos.find(x => x.c === cab.c), troca = hs && cab.sorteio && cab.sorteio !== hs.d;
+      st.textContent = `Li ${r.jogos.length} ${r.jogos.length === 1 ? "aposta" : "apostas"}${cab.cotas ? ` de um bolão de ${cab.cotas} cotas` : ""}.` + (bate ? " O preço bate com o bilhete." : "") + (duv.length ? ` ${duv.length} ${duv.length === 1 ? "ficou" : "ficaram"} em dúvida: olha as marcadas com 👀.` : "") + (falta.length ? ` Não consegui ler ${falta.join(", ")}: confere os campos.` : "") + (cab.cPelaData ? " Achei o concurso pela data do sorteio." : "") + (cab.duvData ? " ⚠️ A data da compra ficou em dúvida." : "") + (troca ? ` ⚠️ Li o concurso ${cab.c} e o sorteio em ${cab.sorteio}, mas esse concurso foi em ${hs.d}: confere os dois no bilhete.` : "") + (GAMES[r.g].extra ? ` Preenche também: ${GAMES[r.g].extraRot}.` : "") + " Compara as dezenas com o bilhete antes de salvar.";
       return;
     }
     // não parece bilhete da lotérica: lê os números soltos, como antes
@@ -3842,7 +4003,7 @@ async function lerFoto(arq){
   } catch(e){ av("Não deu para ler a foto: " + (e && e.message || "erro no leitor") + ". Digita as dezenas à mão."); }
   finally { bt.disabled = false; if (w) try { await w.terminate(); } catch(e){} }
 }
-["mCot","mMin","mPago"].forEach(i => $(i).addEventListener("input", contaManual));
+["mCot","mMin","mPago","mCom","mCon","mTime","mTrev"].forEach(i => $(i).addEventListener("input", contaManual)); $("mMes").addEventListener("change", contaManual);
 Object.keys(GAMES).forEach(g => { const o = document.createElement("option"); o.value = g; o.textContent = GAMES[g].nome; $("mLot").appendChild(o); });
 MESES.forEach((m, i) => { const o = document.createElement("option"); o.value = i + 1; o.textContent = m; $("mMes").appendChild(o); });
 $("mLot").onchange = ajustarManual; $("mTxt").addEventListener("input", previaManual);

@@ -147,3 +147,13 @@ ATUALIZAR UMA VERSAO JA PUBLICADA (versao 3: com a Mistura de estrategias)
 - Digitar resultado: digite as dezenas sorteadas (ou cole o texto da noticia) enquanto as fontes nao publicam. E provisorio e troca sozinho pelo publicado.
 - Botao "Buscar agora" consulta de novo todas as fontes.
 - Para atualizar: exporte as apostas (.json) por garantia, abra o app com internet, feche e abra de novo.
+
+
+=== NOVIDADES DA VERSAO 54 ===
+- "Ler foto do bilhete" agora le tambem o recibo de aposta simples da loterica.
+- Se o concurso ja foi sorteado, o app mostra antes de salvar: as dezenas
+  sorteadas, os acertos de cada aposta e a faixa de premio.
+- Mostra ate quando da pra retirar o premio (90 dias depois do sorteio).
+- Leitura mais firme: cada algarismo e comparado com a letra do bilhete e
+  confirmado pelo leitor de texto. O que ficar em duvida aparece marcado.
+- Compara sempre com o papel antes de salvar. Um bilhete por foto.

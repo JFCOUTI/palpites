@@ -157,3 +157,10 @@ ATUALIZAR UMA VERSAO JA PUBLICADA (versao 3: com a Mistura de estrategias)
 - Leitura mais firme: cada algarismo e comparado com a letra do bilhete e
   confirmado pelo leitor de texto. O que ficar em duvida aparece marcado.
 - Compara sempre com o papel antes de salvar. Um bilhete por foto.
+
+
+=== NOVIDADES DA VERSAO 55 ===
+- As estrategias ficam recolhidas em "Como montar os jogos?". O titulo mostra
+  qual esta valendo; toca nele para abrir e trocar.
+- O app lembra se a lista ficou aberta ou recolhida.
+- "Nao repetir combinacao que ja foi sorteada" fica sempre a vista.

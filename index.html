@@ -139,6 +139,7 @@ summary{cursor:pointer;font-weight:600}
 .mx{display:flex;gap:10px;align-items:flex-start;margin:8px 0;cursor:pointer;line-height:1.3}.mx input{margin-top:4px;width:20px;height:20px;flex:none}.mx small{display:block;color:var(--muted)}
 .dgpanel{margin:8px 0 0;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--card)}.dgrow{display:flex;flex-wrap:wrap;align-items:center;gap:5px;margin:8px 0}.dgrow>b{flex:0 0 100%;font-size:.88rem}.dg{width:calc(34px*var(--b,1));height:calc(34px*var(--b,1));border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:8px;font-weight:700;cursor:pointer;padding:0}.dg.on{background:var(--accent);border-color:var(--accent);color:#fff}.jogo .dgi{font-size:.8rem;color:var(--muted);margin-top:6px}
 .selo{display:block;font-size:.8rem;line-height:1.4;margin:3px 0 4px;color:var(--ink)}.selo i{font-style:normal;font-weight:700;display:inline-block;padding:1px 8px;margin-right:4px;border-radius:99px;border:1.5px solid var(--line)}.selo.s-logica i{border-color:#1f9d6b}.selo.s-repete i{border-color:#d08a00}.selLeg{margin:4px 0 8px}
+#estCard{border:1.5px solid var(--line);border-radius:12px;padding:12px}#estCard>summary{font-weight:700}#estRes{display:block;margin-top:4px;font-weight:600;font-size:.9rem;color:var(--accent)}#estFecha{width:100%;margin-top:14px}
 .mode-sep{margin:16px 0 2px;font-weight:700;font-size:.85rem;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
 .base{background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:16px}
 .base-txt{font-weight:600;font-size:.92rem;margin-bottom:8px}
@@ -340,7 +341,7 @@ input[data-data].bad{border-color:#e5484d !important;box-shadow:0 0 0 1px #e5484
     <div>
       <h1>🍀 Palpites da Sorte</h1>
       <div class="sub">As 8 loterias de números da CAIXA — escolhe, toca em gerar e pronto, tchê.</div>
-      <div class="ver" id="verApp">Versão 54 · 01/01/2027</div>
+      <div class="ver" id="verApp">Versão 55 · 01/01/2027</div>
     </div>
     <div style="display:flex;gap:8px;align-items:center"><button class="theme" id="menos" type="button" aria-label="Diminuir letras e botões"><b>A−</b></button><button class="theme" id="mais" type="button" aria-label="Aumentar letras e botões"><b>A+</b></button><button class="theme" id="tema" type="button" aria-label="Alternar tema claro/escuro">🌓</button></div>
   </header>
@@ -414,7 +415,8 @@ input[data-data].bad{border-color:#e5484d !important;box-shadow:0 0 0 1px #e5484
     <div class="extrabox" id="extraBox" hidden></div>
     <datalist id="timesList"></datalist>
 
-    <label class="f" style="margin-top:16px">Como montar os jogos?</label>
+    <details id="estCard">
+    <summary>🧩 Como montar os jogos? <span id="estRes"></span></summary>
     <div class="hint selLeg"><b>🎯 Tem lógica</b> · <b>🎲 Só diversão</b> · <b>⚠️ Repete dezenas</b> (os jogos ficam parecidos entre si). Nenhum selo quer dizer mais chance de acertar: nisso, todas empatam. O app lembra a última que tu escolheste.</div>
     <div class="modes">
       <label class="mode"><input type="radio" name="modo" value="antimultidao" checked>
@@ -444,8 +446,6 @@ input[data-data].bad{border-color:#e5484d !important;box-shadow:0 0 0 1px #e5484
       <button class="link" type="button" id="mxTodas">Marcar todas</button> · <button class="link" type="button" id="mxNenhuma">Limpar</button>
     </div>
 
-    <label class="semrep"><input type="checkbox" id="semRep" checked>
-      <span><b>Não repetir combinação que já foi sorteada</b><br><small id="semRepHint"></small></span></label>
 
     <div class="modes" style="margin-top:8px">
       <label class="mode"><input type="radio" name="modo" value="frequentes">
@@ -564,6 +564,12 @@ input[data-data].bad{border-color:#e5484d !important;box-shadow:0 0 0 1px #e5484
       <div id="genViz" hidden><div class="hint" id="genSt"></div><canvas id="genCv" width="340" height="90"></canvas><div class="hint">Jogo 1 do melhor conjunto até agora:</div><div class="balls small" id="genBest"></div></div>
       <div id="genOut"></div>
     </div>
+
+    <button class="b" id="estFecha" type="button">▲ Recolher as estratégias</button>
+    </details>
+
+    <label class="semrep"><input type="checkbox" id="semRep" checked>
+      <span><b>Não repetir combinação que já foi sorteada</b><br><small id="semRepHint"></small></span></label>
 
     <details id="det">
       <summary>Escolher números <span id="numRes">(opcional)</span></summary>
@@ -1597,7 +1603,7 @@ async function gerarGenetico({g, k, q}){
     r = await evoluir({g, k, q, pool, base, regua, proib, pop:P.pop, gens:P.gens, mut:P.mut, sem:semUsada, frac:P.frac, mutFrac:P.mutFrac, seedFech, dgOk, limiteMs:9000,
       onGen: async i => {
         $("genSt").textContent = `Geração ${i.gen} de ${i.gens} · nota do melhor conjunto: ${i.best.f.toFixed(1)}`;
-        desenharHist(i.hist);
+        desenharHist(i.hist); bt.textContent = `⏳ Geração ${i.gen} de ${i.gens}`;
         const b = $("genBest"); b.innerHTML = ""; base.concat(i.best.s[0]).sort((x, y) => x - y).forEach(v => { const e = document.createElement("span"); e.className = "ball"; e.textContent = pad(v); b.appendChild(e); });
         if (i.gen % 2 === 0 || i.gen === 1) await pausa(0);
       }});
@@ -2060,7 +2066,17 @@ $("mxTodas").onclick = () => { document.querySelectorAll("#mixPanel input[type=c
 $("mxNenhuma").onclick = () => { document.querySelectorAll("#mixPanel input[type=checkbox]").forEach(c => c.checked = false); $("mxFrac").value = ""; renderDig(); };
 /* guarda neste aparelho a última estratégia, a mistura do Equilibrado e os ajustes do Fechamento (por loteria) e do Genético, os números fixos e excluídos (por loteria) e os dígitos marcados à mão */
 const EST_KEY = "palpites_estrategia_v1", MIX_IDS = ["mxMult","mxAmp","mxDig","mxFib","mxQuentes","mxFreq","mxSkips","mxGrid"];
+/* estratégias recolhidas: o título mostra qual está valendo, e o app lembra se ficou aberto */
+const EST_AB = "palpites_estrategia_aberta_v1";
+function resumoEstr(){
+  const m = document.querySelector("input[name=modo]:checked").value, n = m === "equilibrado" ? MIX_IDS.filter(i => $(i).checked).length : 0, t = SELOS[m] && SELO_TIPO[SELOS[m][0]];
+  $("estRes").textContent = estrNome(m, false) + (n ? ` + ${n} na mistura` : t ? ` · ${t[0]} ${t[1]}` : "");
+}
+$("estCard").addEventListener("toggle", e => { if (e.target === $("estCard")) try { localStorage.setItem(EST_AB, $("estCard").open ? "1" : "0"); } catch(x){} });
+$("estFecha").onclick = () => { $("estCard").open = false; $("estCard").scrollIntoView({block:"center"}); };
+try { $("estCard").open = localStorage.getItem(EST_AB) === "1"; } catch(e){}
 function salvarEstr(){
+  resumoEstr();
   try { localStorage.setItem(EST_KEY, JSON.stringify({modo:document.querySelector("input[name=modo]:checked").value, mix:MIX_IDS.filter(i => $(i).checked), frac:$("mxFrac").value, fec:state.fecG || {}, gen:lerGen(), num:state.numG || {}, dig:state.digMan ? {a:[...state.dig.a], b:[...state.dig.b], c:[...state.dig.c]} : null})); } catch(e){}
 }
 const GEN_NUM = {genPop:40, genGer:60, genMut:20};
@@ -2101,7 +2117,7 @@ $("genPanel").addEventListener("change", salvarEstr);
 $("fecPad").onclick = () => { if (state.fecG) delete state.fecG[state.game]; renderFec(true); salvarEstr(); };
 $("genPad").onclick = () => { porGen({fit:"cob", sem:"aleatoria", frac:"sorteia"}); salvarEstr(); };
 $("mxTodas").addEventListener("click", salvarEstr); $("mxNenhuma").addEventListener("click", salvarEstr);
-renderMix(); renderFec(true);
+renderMix(); renderFec(true); resumoEstr();
 $("digAuto").onclick = () => { state.digMan = false; renderDig(); salvarEstr(); };
 
 /* ---------- exportar .xlsx (gerado aqui mesmo, sem biblioteca) ---------- */

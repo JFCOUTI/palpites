@@ -141,3 +141,9 @@ ATUALIZAR UMA VERSAO JA PUBLICADA (versao 3: com a Mistura de estrategias)
 === NOVIDADES DA VERSAO 52 ===
 - O numero e a data da versao aparecem embaixo do titulo e no relatorio.
 - Para atualizar: exporte as apostas (.json) por garantia, abra o app com internet, feche e abra de novo.
+
+
+=== NOVIDADES DA VERSAO 53 ===
+- Digitar resultado: digite as dezenas sorteadas (ou cole o texto da noticia) enquanto as fontes nao publicam. E provisorio e troca sozinho pelo publicado.
+- Botao "Buscar agora" consulta de novo todas as fontes.
+- Para atualizar: exporte as apostas (.json) por garantia, abra o app com internet, feche e abra de novo.

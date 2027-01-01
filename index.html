@@ -340,13 +340,31 @@ input[data-data].bad{border-color:#e5484d !important;box-shadow:0 0 0 1px #e5484
     <div>
       <h1>🍀 Palpites da Sorte</h1>
       <div class="sub">As 8 loterias de números da CAIXA — escolhe, toca em gerar e pronto, tchê.</div>
-      <div class="ver" id="verApp">Versão 52 · 31/12/2026</div>
+      <div class="ver" id="verApp">Versão 53 · 01/01/2027</div>
     </div>
     <div style="display:flex;gap:8px;align-items:center"><button class="theme" id="menos" type="button" aria-label="Diminuir letras e botões"><b>A−</b></button><button class="theme" id="mais" type="button" aria-label="Aumentar letras e botões"><b>A+</b></button><button class="theme" id="tema" type="button" aria-label="Alternar tema claro/escuro">🌓</button></div>
   </header>
 
   <div class="tabs" role="tablist" id="tabs"></div>
   <section class="card ult" id="ultCard" aria-live="polite"></section>
+  <details class="card manual" id="digCard">
+    <summary style="font-size:1.05rem;font-weight:700">✍️ Digitar resultado · <span id="dgNome"></span></summary>
+    <div class="hint">Pra quando o sorteio já saiu e as fontes ainda não publicaram. Digita as dezenas, ou cola o texto da notícia que o app procura elas ali no meio.</div>
+    <div class="mrow">
+      <label>Concurso nº <input id="dgCon" type="number" inputmode="numeric" min="1"></label>
+      <label>Data do sorteio <input id="dgDat" data-data="1" inputmode="numeric" autocomplete="off" placeholder="dd/mm/aaaa" maxlength="10"></label>
+    </div>
+    <label class="mlab"><span id="dgRot"></span><textarea id="dgTxt" rows="2" autocomplete="off"></textarea></label>
+    <label class="mlab" id="dgL2" style="margin-top:8px">2º sorteio<textarea id="dgTxt2" rows="2" autocomplete="off"></textarea></label>
+    <div class="mrow">
+      <label id="dgTrevL">Trevos sorteados <input id="dgTrev" inputmode="numeric" placeholder="ex.: 2 5"></label>
+      <label id="dgMesL">Mês de Sorte <select id="dgMes"></select></label>
+      <label id="dgTimeL">Time do Coração <input id="dgTime" list="timesList" autocomplete="off"></label>
+    </div>
+    <div id="dgPrev" aria-live="polite"></div>
+    <div class="btns" style="margin-top:10px"><button class="b" id="dgSalvar" type="button">💾 Salvar resultado</button><a class="b" id="dgNot" target="_blank" rel="noopener" style="text-decoration:none">🌐 Procurar nas notícias</a></div>
+    <div id="dgLista"></div>
+  </details>
   <details class="card" id="rankCard">
     <summary style="font-size:1.05rem;font-weight:700">📊 De cada R$ 1, quanto volta? <span id="rankCont"></span></summary>
     <div class="crit"><label for="alvoRS"><b>🎯 Quero que volte, de cada R$ 1,00:</b></label>
@@ -949,13 +967,13 @@ const cacheCum = {};
 function freqAte(g, m){        // contagem de cada número nos primeiros m concursos da base
   const cfg = GAMES[g], h = HIST[g].ultimos, N = cfg.max - cfg.min + 1;
   let c = cacheCum[g];
-  if (!c || c.L !== h.length){
+  if (!c || c.h !== h){
     const L = h.length, arr = new Int32Array((L + 1) * N);
     for (let i = 0; i < L; i++){
       arr.copyWithin((i+1)*N, i*N, (i+1)*N);
       h[i].n.forEach(v => arr[(i+1)*N + (v - cfg.min)]++);
     }
-    c = cacheCum[g] = {L, arr, N};
+    c = cacheCum[g] = {h, L, arr, N};
   }
   return c.arr.subarray(m * N, (m+1) * N);
 }
@@ -1956,7 +1974,7 @@ function montarExtras(){
 }
 function trocar(id){
   state.game = id; porNumeros(id); state.jogos = []; state.exJ = null; state.espSel = null; atualizarEsp(id);
-  renderSelos();
+  renderSelos(); try { digAbrir(); } catch(e){}
   try { bmRender(); } catch(e){}
   try { cqRender(); } catch(e){}
   const c = GAMES[id];
@@ -2200,7 +2218,12 @@ function mesclar(g, draws){
   const m = new Map(); HIST[g].ultimos.forEach(d => m.set(d.c, d));
   let novos = 0;
   draws.filter(d => valido(g,d)).forEach(d => {
-    const v = m.get(d.c); if (!v) novos++;
+    const v = m.get(d.c); if (d.man && v && !v.man) return;      // o digitado nunca passa por cima do oficial
+    if (!v || (v.man && !d.man)) novos++;
+    if (v && v.man && !d.man){      // chegou o oficial: troca e avisa
+      const igual = chaveSorteio(v) === chaveSorteio(d), o = Object.assign({}, d); if (!igual) o.corr = v.n.map(pad).join(" ") + (v.n2 ? " | 2º: " + v.n2.map(pad).join(" ") : "");
+      m.set(d.c, o); setTimeout(() => toast(igual ? `✅ ${GAMES[g].nome} ${d.c}: o resultado que digitaste foi confirmado.` : `⚠️ ${GAMES[g].nome} ${d.c}: o resultado digitado estava diferente. Já corrigi.`), 400); return;
+    }
     if (v && v.n.join() === d.n.join() && (!d.n2 || (v.n2 && v.n2.join() === d.n2.join()))){ if (d.x && !v.x) m.set(d.c, Object.assign({}, v, {x:d.x})); return; }      // igual ao que já tem
     m.set(d.c, d);
   });
@@ -2308,7 +2331,7 @@ function proxDaApi(j, ult){
 }
 /* pergunta pra todas as fontes ao mesmo tempo */
 async function consultarFontes(g, fs){
-  const tem = new Set(HIST[g].ultimos.map(d => d.c)), conhecido = ultimoDe(g), res = [];
+  const tem = new Set(HIST[g].ultimos.filter(d => !d.man).map(d => d.c)), conhecido = ultOficial(g), res = [];
   await Promise.all(fs.map(async f => {
     const url = (f.lista || f.latest)(g); if (!url) return;
     const r = {f, nome:f.nome, c:0, draws:[], prox:null, erro:""}; res.push(r);
@@ -2325,7 +2348,7 @@ async function consultarFontes(g, fs){
 }
 /* votação: vale o resultado que mais fontes trouxeram; um número de concurso absurdo de uma fonte só é ignorado */
 function apurar(g, res){
-  const conhecido = ultimoDe(g); let ok = res.filter(r => r.c > 0);
+  const conhecido = ultOficial(g); let ok = res.filter(r => r.c > 0);
   const mx = ok.map(r => r.c).sort((a, b) => b - a);
   if (mx.length > 1 && mx[0] > Math.max(mx[1], conhecido) + 10){ ok.filter(r => r.c === mx[0]).forEach(r => { r.erro = "concurso fora do esperado (" + r.c + ")"; r.c = 0; }); ok = ok.filter(r => r.c > 0); }
   const T = new Map();
@@ -2333,7 +2356,7 @@ function apurar(g, res){
     if (!T.has(d.c)) T.set(d.c, new Map());
     const m = T.get(d.c), k = chaveSorteio(d), v = m.get(k) || {votos:0, d}; v.votos++; if (d.x) v.d = Object.assign({}, v.d, {x:Object.assign({}, d.x, v.d.x)}); m.set(k, v);
   }));
-  const base = new Map(HIST[g].ultimos.map(d => [d.c, d])), novos = [];
+  const base = new Map(HIST[g].ultimos.filter(d => !d.man).map(d => [d.c, d])), novos = [];
   T.forEach((m, c) => {
     const best = [...m.values()].sort((a, b) => b.votos - a.votos)[0], old = base.get(c);
     if (!old || chaveSorteio(old) === chaveSorteio(best.d) || best.votos >= 2) novos.push(best.d);      // só troca o que já estava na base se 2+ fontes discordarem dele
@@ -2361,7 +2384,7 @@ async function atualizarJogo(g, o){
   try { res = await consultarFontes(g, fontes); } finally { buscandoG = ""; }
   const ap = apurar(g, res);
   let novos = mesclar(g, ap.novos);
-  const ultC = ultimoDe(g), ud = HIST[g].ultimos[HIST[g].ultimos.length - 1], ku = ud ? chaveSorteio(ud) : "";
+  const ultC = ultOficial(g), ud = HIST[g].ultimos.find(d => d.c === ultC), ku = ud ? chaveSorteio(ud) : "";
   if (ap.ok.length){
     const px = ap.ok.map(r => r.prox).find(p => p && p.c > ultC); if (px) meta.prox[g] = px;
     for (const x of ap.ok){ const j = x.bruto && !x.bruto.sorteios ? jogosVendidos(x.bruto, g, ud) : 0; if (j){ meta.ven[g] = {c:ultC, j}; break; } }
@@ -2374,7 +2397,7 @@ async function atualizarJogo(g, o){
   if (!ap.ok.length) throw new Error("nenhuma fonte respondeu");
   const nomes = ap.ok.map(r => r.nome).join(", "), viva = ap.ok.find(r => r.f.um), base = viva && viva.f;
   // buracos: tudo que falta do 1º ao último, mesmo que o último já esteja na base (é isso que faz a atualização continuar de onde parou)
-  const tem = new Set(HIST[g].ultimos.map(d => d.c)), ruimSet = new Set(semAnt);
+  const tem = new Set(HIST[g].ultimos.filter(d => !d.man).map(d => d.c)), ruimSet = new Set(semAnt);
   let faltam = []; for (let c = 1; c < ultC; c++) if (!tem.has(c) && !(BURACO_OFICIAL[g] || []).includes(c) && !(o.silencioso && ruimSet.has(c))) faltam.push(c);
   if (!faltam.length || !base) return {novos, fonte:nomes, faltam:base ? 0 : faltam.length, parou:!base && faltam.length > 0, semFonte:o.silencioso ? semAnt.length : 0};
   if (o.silencioso && faltam.length > 300) return {novos, fonte:nomes, pendente:faltam.length};
@@ -2592,6 +2615,7 @@ function renderUlt(){ renderConta();
   const pd = p && dataObj(p.d), velho = pd ? pd < hoje : dt && hoje - dt > 4 * 864e5, eHoje = pd && pd.getTime() === hoje.getTime();
   let st;
   if (buscando) st = "🔎 Procurando em todas as fontes…";
+  else if (u.man) st = `✍️ <b>Resultado digitado por ti${u.em ? " em " + xe(u.em) : ""}.</b> É provisório: quando uma fonte publicar, o app troca sozinho e te avisa.`;
   else if (cf && cf.diverg) st = `⚠️ <b>As fontes não batem neste concurso.</b> Aqui está o resultado que mais fontes trouxeram (${cf.votos}). Confirma no site da CAIXA.`;
   else if (cf && cf.votos >= 2) st = `✅ <b>${cf.votos} fontes trouxeram o mesmo resultado</b> · busca de ${xe(cf.quando)}`;
   else if (cf && cf.votos === 1) st = `🟡 <b>Só 1 fonte trouxe este resultado até agora</b> (busca de ${xe(cf.quando)}). Confirma no site da CAIXA antes de botar bilhete fora.`;
@@ -2607,10 +2631,11 @@ function renderUlt(){ renderConta();
     ${u.n2 ? '<div class="hint"><b>1º sorteio</b></div>' : ""}${bolasUlt(u.n)}${u.n2 ? '<div class="hint"><b>2º sorteio</b></div>' + bolasUlt(u.n2) : ""}
     ${extraUlt(u) ? `<div class="ultEx">${extraUlt(u)}</div>` : ""}
     <div class="hint">${st}</div>
+    ${u.corr ? `<div class="note ultAviso">O resultado que tinhas digitado era diferente (${xe(u.corr)}). Vale este aqui, que veio das fontes.</div>` : ""}
     ${prox ? `<div class="hint">${prox}</div>` : ""}
     ${sinalHtml(g)}
-    ${velho && !buscando ? '<div class="note ultAviso">Pela data, já deve ter saído sorteio mais novo do que este. Toca em “🔄 Atualizar resultados” ali embaixo.</div>' : ""}
-    <div class="btns ultBt"><button class="b" type="button" data-u="copiar">📋 Copiar dezenas</button><a class="b" target="_blank" rel="noopener" href="https://loterias.caixa.gov.br/">🏛 Site da CAIXA</a><a class="b" target="_blank" rel="noopener" href="https://www.google.com/search?q=${q}">🌐 Procurar nas notícias</a></div>
+    ${velho && !buscando ? '<div class="note ultAviso">Pela data, já deve ter saído sorteio mais novo do que este. Toca em “🔄 Buscar agora”. Se nenhuma fonte tiver, toca em “✍️ Digitar resultado”.</div>' : ""}
+    <div class="btns ultBt"><button class="b" type="button" data-u="buscar">🔄 Buscar agora</button><button class="b" type="button" data-u="digitar">✍️ Digitar resultado</button><button class="b" type="button" data-u="copiar">📋 Copiar dezenas</button><a class="b" target="_blank" rel="noopener" href="https://loterias.caixa.gov.br/">🏛 Site da CAIXA</a><a class="b" target="_blank" rel="noopener" href="https://www.google.com/search?q=${q}">🌐 Procurar nas notícias</a></div>
     ${fontes ? `<details id="ultF"><summary>Fontes consultadas (${cf.fontes.length})</summary><ul class="ultFontes">${fontes}</ul></details>` : ""}
     <details id="ultT"><summary>Último resultado das 8 loterias</summary>${todas}</details>`;
   aberto.forEach(id => { if ($(id)) $(id).open = true; });
@@ -2621,10 +2646,86 @@ $("ultCard").addEventListener("click", e => {
   const x = u.x || {};
   copiar(`${GAMES[g].nome} ${u.c} (${u.d}): ${u.n.map(pad).join(" ")}${u.n2 ? " | 2º: " + u.n2.map(pad).join(" ") : ""}${x.t ? " | Trevos: " + x.t.join(" ") : ""}${x.m ? " | " + MESES[x.m - 1] : ""}${x.h ? " | " + x.h : ""}`, "Resultado copiado!");
 });
+/* ---------- resultado digitado: provisório, até uma fonte publicar ---------- */
+/* procura as dezenas num texto qualquer (números soltos ou notícia colada) */
+function acharSorteios(g, txt, conc){
+  const cfg = GAMES[g], S = cfg.sorteadas, serve = n => n.length === S && new Set(n).size === S && n.every(v => v >= cfg.min && v <= cfg.max);
+  txt = String(txt || ""); const todos = (txt.match(/\d+/g) || []).map(Number);
+  if (!/[a-zà-ú]{3}/i.test(txt) && !/\//.test(txt)) return {L:serve(todos) ? [todos.slice().sort((a, b) => a - b)] : cfg.sorteios === 2 && serve(todos.slice(0, S)) && serve(todos.slice(S)) ? [todos.slice(0, S), todos.slice(S)].map(n => n.sort((a, b) => a - b)) : [], q:todos.length, texto:false, outro:0};
+  const L = [], vistos = new Set(); let outro = 0, m; const re = /(^|[^\d\/.,:])(\d{1,2}(?![\d\/:])(?:(?:\s*[,;.|•·–—-]\s*|\s+e\s+|\s+)\d{1,2}(?![\d\/:]))+)/gi;
+  while ((m = re.exec(txt))){
+    const n = m[2].match(/\d+/g).map(Number), partes = cfg.sorteios === 2 && n.length === 2 * S ? [n.slice(0, S), n.slice(S)] : [n]; if (!partes.every(serve)) continue;
+    const antes = [...txt.slice(0, m.index).matchAll(/concurso\s*(?:n?[º°.o]*\s*)?(\d[\d.]*)/gi)].pop(), c = antes ? Number(antes[1].replace(/\./g, "")) : 0;
+    if (c && conc && c !== conc){ outro = c; continue; }      // dezenas de outro concurso, citado antes no texto
+    partes.forEach(p => { p.sort((a, b) => a - b); const k = p.join(); if (!vistos.has(k) || cfg.sorteios === 2 && partes.length === 2){ vistos.add(k); L.push(p); } });
+  }
+  return {L, q:todos.length, texto:true, outro};
+}
+function digLer(){
+  const g = state.game, cfg = GAMES[g], c = parseInt($("dgCon").value, 10), dt = $("dgDat").value.trim(), A = acharSorteios(g, $("dgTxt").value, c), B = cfg.sorteios === 2 ? acharSorteios(g, $("dgTxt2").value, c) : null, erros = [], avisos = [], d = {c, d:dt, n:A.L[0] || []};
+  const of = ultOficial(g), ja = HIST[g].ultimos.find(x => x.c === c && !x.man), hoje = new Date(); hoje.setHours(0, 0, 0, 0);
+  if (!(c > 0)) erros.push("Falta o número do concurso.");
+  else if (ja) erros.push(`O concurso ${c} já tem resultado publicado: ${ja.n.map(pad).join(" ")}.`);
+  else if (of && c > of + 30) erros.push(`O concurso ${c} tá muito longe do último publicado (${of}). Confere o número.`);
+  if (!dataValida(dt) || !dataObj(dt)) erros.push("Falta a data do sorteio, no formato dia/mês/ano."); else if (dataObj(dt) > hoje) erros.push(`O sorteio de ${dt} ainda não aconteceu.`);
+  const explica = (R, nome) => R.texto ? (R.outro ? `No texto só achei dezenas do concurso ${R.outro}, não do ${c}.` : `Não achei ${cfg.sorteadas} dezenas${nome} nesse texto.`) : `São ${cfg.sorteadas} dezenas diferentes${nome}, de ${pad(cfg.min)} a ${pad(cfg.max)}. Tu botaste ${R.q}.`;
+  if (!$("dgTxt").value.trim()) erros.push("Faltam as dezenas."); else if (!A.L.length) erros.push(explica(A, B ? " do 1º sorteio" : ""));
+  else if (A.L.length > (B ? 2 : 1)) avisos.push(`O texto tem ${A.L.length} sequências de dezenas. Peguei a primeira: confere.`);
+  if (B){ const n2 = B.L[0] || (!$("dgTxt2").value.trim() && A.L[1]); if (n2) d.n2 = n2; else if (A.L.length) erros.push($("dgTxt2").value.trim() ? explica(B, " do 2º sorteio") : "Faltam as dezenas do 2º sorteio."); }
+  const x = {};
+  if (cfg.extra === "trevos"){ const t = ($("dgTrev").value.match(/\d+/g) || []).map(Number); if (t.length === 2 && t[0] !== t[1] && t.every(v => v >= 1 && v <= 6)) x.t = t.sort((a, b) => a - b); else if (t.length) erros.push("São 2 trevos diferentes, de 1 a 6."); else avisos.push("Sem os trevos, as faixas que dependem deles não são conferidas."); }
+  if (cfg.extra === "mes"){ const m = parseInt($("dgMes").value, 10); if (m >= 1) x.m = m; else avisos.push("Sem o Mês de Sorte, essa faixa não é conferida."); }
+  if (cfg.extra === "time"){ const t = $("dgTime").value.trim(); if (t) x.h = t; else avisos.push("Sem o Time do Coração, essa faixa não é conferida."); }
+  if (Object.keys(x).length) d.x = x;
+  return {d, erros, avisos};
+}
+function digPrevia(){
+  const g = state.game, {d, erros, avisos} = digLer(), vazio = !$("dgTxt").value.trim();
+  $("dgPrev").innerHTML = (d.n.length ? (d.n2 ? '<div class="hint">1º sorteio</div>' : "") + bolasUlt(d.n, true) : "") + (d.n2 ? '<div class="hint">2º sorteio</div>' + bolasUlt(d.n2, true) : "") + (vazio ? "" : erros.map(e => `<div class="hint">⚠️ ${xe(e)}</div>`).join("") + avisos.map(e => `<div class="hint">ℹ️ ${xe(e)}</div>`).join(""));
+  $("dgNot").href = "https://www.google.com/search?q=" + encodeURIComponent(`resultado ${GAMES[g].nome} concurso ${d.c || ""}`);
+}
+function digLista(){
+  const g = state.game, L = HIST[g].ultimos.filter(d => d.man), box = $("dgLista"); box.innerHTML = L.length ? '<div class="hint" style="margin-top:12px"><b>Digitados, esperando confirmação</b></div>' : "";
+  L.forEach(d => {
+    const e = document.createElement("div"); e.className = "ultLin"; e.innerHTML = `<div><b>${d.c}</b> · ${xe(d.d)}</div>${bolasUlt(d.n, true)}${d.n2 ? bolasUlt(d.n2, true) : ""}<div class="btns"><button class="b" type="button">Corrigir</button><button class="b" type="button">Remover</button></div>`;
+    const [co, rm] = e.querySelectorAll("button");
+    co.onclick = () => { $("dgCon").value = d.c; $("dgDat").value = d.d; $("dgTxt").value = d.n.map(pad).join(" "); $("dgTxt2").value = d.n2 ? d.n2.map(pad).join(" ") : ""; const x = d.x || {}; $("dgTrev").value = (x.t || []).join(" "); $("dgMes").value = x.m || ""; $("dgTime").value = x.h || ""; digPrevia(); $("dgTxt").focus(); };
+    rm.onclick = () => { HIST[g].ultimos = HIST[g].ultimos.filter(z => z !== d); digMudou(); toast("Resultado digitado removido."); };
+    box.appendChild(e);
+  });
+}
+function digMudou(){ salvarBase(); const n = conferirApostas(); atualizarAbas(); atualizarStatus(); digAbrir(); anunciarConferencia(n); }
+/* prepara o formulário pra loteria aberta: o primeiro concurso ainda sem resultado */
+function digAbrir(){
+  const g = state.game, cfg = GAMES[g], of = ultOficial(g), tem = new Set(HIST[g].ultimos.map(d => d.c)), p = meta.prox && meta.prox[g]; let c = of + 1; while (tem.has(c)) c++;
+  $("dgNome").textContent = cfg.nome; $("dgCon").value = of ? c : ""; $("dgDat").value = of ? digData(g, c) : "";
+  $("dgRot").textContent = `${cfg.sorteios === 2 ? "1º sorteio: as" : "As"} ${cfg.sorteadas} dezenas sorteadas (ou o texto da notícia)`; $("dgL2").hidden = cfg.sorteios !== 2;
+  $("dgTrevL").hidden = cfg.extra !== "trevos"; $("dgMesL").hidden = cfg.extra !== "mes"; $("dgTimeL").hidden = cfg.extra !== "time";
+  ["dgTxt", "dgTxt2", "dgTrev", "dgMes", "dgTime"].forEach(i => { $(i).value = ""; }); digPrevia(); digLista();
+}
+function digData(g, c){ const p = meta.prox && meta.prox[g]; return espData(g, c).slice(0, 10) || (p && p.c === c ? p.d || "" : ""); }
+$("dgMes").innerHTML = '<option value="">não sei</option>' + MESES.map((m, i) => `<option value="${i + 1}">${m}</option>`).join("");
+$("timesList").innerHTML = TIMES.map(t => `<option value="${t}">`).join("");
+["dgTxt", "dgTxt2", "dgDat", "dgTrev", "dgTime"].forEach(i => $(i).addEventListener("input", digPrevia)); $("dgMes").addEventListener("change", digPrevia);
+$("dgCon").addEventListener("input", () => { const t = digData(state.game, parseInt($("dgCon").value, 10)); if (t) $("dgDat").value = t; digPrevia(); });
+$("dgSalvar").onclick = () => {
+  const g = state.game, {d, erros} = digLer(); if (erros.length || !valido(g, d)){ if (!$("dgTxt").value.trim()) $("dgPrev").innerHTML = erros.map(e => `<div class="hint">⚠️ ${xe(e)}</div>`).join(""); toast(erros[0] || "Confere as dezenas."); return; }
+  d.man = true; d.em = agoraTxt(); mesclar(g, [d]); digMudou(); toast(`Resultado do concurso ${d.c} guardado. É provisório.`);
+};
+$("ultCard").addEventListener("click", async e => {
+  const b = e.target.closest("[data-u]"); if (!b) return; const g = state.game;
+  if (b.dataset.u === "digitar"){ digAbrir(); $("digCard").open = true; $("digCard").scrollIntoView({behavior:"smooth", block:"start"}); return; }
+  if (b.dataset.u !== "buscar") return;
+  if (navigator.onLine === false){ toast("Sem internet agora. Dá pra digitar o resultado."); return; }
+  if (atualizando){ toast("Já tô procurando, um instantinho…"); return; }
+  const antes = ultOficial(g); MORTAS.clear(); await atualizarTodos(true, {so:g}); const u = ultOficial(g);
+  toast(u > antes ? `Achei o concurso ${u}!` : `Nenhuma fonte publicou o concurso ${u + 1} ainda. Dá pra digitar o resultado.`); if (!$("dgTxt").value.trim() && state.game === g) digAbrir();
+});
 /* ao abrir a aba de uma loteria ainda não pesquisada, procura o último resultado dela em todas as fontes */
 function consultarAba(){ if (telaPronta && !atualizando && navigator.onLine !== false && !CONSULTADAS.has(state.game)) atualizarTodos(true, {so:state.game}); }
 
 /* ---------- próximo concurso nas abas ---------- */
+function ultOficial(g){ const h = HIST[g].ultimos; for (let i = h.length - 1; i >= 0; i--) if (!h[i].man) return h[i].c; return 0; }
 function ultimoDe(g){ const h = HIST[g].ultimos; return h.length ? h[h.length-1].c : 0; }
 function dataBr(t){ t = String(t || "").trim(); const m = t.match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? `${m[3]}/${m[2]}/${m[1]}` : t; }
 function proximoDe(g){
@@ -2681,6 +2782,7 @@ function faixaNome(g, v){
 function calcRes(a, d){
   const s1 = new Set(d.n), s2 = d.n2 ? new Set(d.n2) : null, h1 = a.n.filter(v => s1.has(v)).length, h2 = s2 ? a.n.filter(v => s2.has(v)).length : null;
   const r = {c:d.c, d:d.d, n:d.n, n2:d.n2 || null, h1, h2, faixa:s2 ? faixaNome(a.g, Math.max(h1, h2)) : faixaNome(a.g, h1)};
+  if (d.man) r.man = true;
   if (a.g === "maismilionaria"){
     const meus = a.ex ? (String(a.ex.txt).match(/[1-6]/g) || []).map(Number) : [], sai = d.x && d.x.t;
     if (sai) r.t = sai;
@@ -2701,7 +2803,8 @@ function calcRes(a, d){
 function conferirApostas(){
   let novas = 0, mudou = false;
   APOSTAS.forEach(a => {
-    const d = HIST[a.g].ultimos.find(x => x.c === a.alvo); if (!d) return;
+    const d = HIST[a.g].ultimos.find(x => x.c === a.alvo);
+    if (!d){ if (a.res && a.res.man){ a.res = null; mudou = true; } return; }      // o resultado digitado foi removido: volta a aguardar
     const r = calcRes(a, d), old = a.res; if (old && JSON.stringify(old) === JSON.stringify(r)) return;
     if (!old || old.faixa !== r.faixa) novas++;      // também refaz conferência antiga que saiu com a faixa errada
     if (a.premioAuto && old && JSON.stringify([old.h1, old.h2, old.ht, old.ex]) !== JSON.stringify([r.h1, r.h2, r.ht, r.ex])){ a.premio = null; delete a.premioAuto; delete a.premioDet; }      // resultado corrigido: refaz o prêmio
@@ -2713,9 +2816,9 @@ function conferirApostas(){
 function anunciarConferencia(n){
   setTimeout(buscarPremios, 0);
   if (!n) return;
-  const premiadas = APOSTAS.filter(a => a.res && a.res.faixa).length;
+  const premiadas = APOSTAS.filter(a => a.res && a.res.faixa).length, prov = APOSTAS.some(a => a.res && a.res.man);
   $("apBanner").hidden = false;
-  $("apBanner").textContent = `Conferi ${n} aposta(s) com os resultados novos. ${premiadas ? "Tem aposta com faixa de prêmio na lista, confira!" : "Nenhuma chegou numa faixa de prêmio desta vez."} Toca em “Relatório (PDF / .xlsx)” pra baixar a conferência.`;
+  $("apBanner").textContent = `Conferi ${n} aposta(s) com os resultados novos. ${premiadas ? "Tem aposta com faixa de prêmio na lista, confira!" : "Nenhuma chegou numa faixa de prêmio desta vez."} Toca em “Relatório (PDF / .xlsx)” pra baixar a conferência.${prov ? " Tem conferência provisória, feita com resultado digitado." : ""}`;
   $("apCard").open = true; toast(`${n} aposta(s) conferida(s)!`);
 }
 function renderApostas(){
@@ -2740,6 +2843,7 @@ function renderApostas(){
     if (a.ex){ const e = document.createElement("div"); e.className = "extra"; e.textContent = a.ex.rot + ": " + a.ex.txt; d.appendChild(e); }
     const st = document.createElement("div"); st.className = "st" + (a.res ? " ok" : "");
     st.textContent = a.res ? `Sorteio ${a.res.c}: ${a.res.n.map(pad).join(" ")}${a.res.n2 ? " | 2º: " + a.res.n2.map(pad).join(" ") : ""} — ${a.res.h2 != null ? `${a.res.h1} / ${a.res.h2} acertos` : a.res.h1 + " acertos" + (a.res.ht != null ? " + " + a.res.ht + " trevo(s)" : "")}${a.res.t ? " (trevos sorteados: " + a.res.t.map(Number).join(" e ") + ")" : ""}${a.res.xs ? " (" + (a.g === "timemania" ? "time" : "mês") + " sorteado: " + a.res.xs + ")" : ""}${a.res.faixa ? " — " + a.res.faixa : a.res.obs ? " — " + a.res.obs : ""}` : "Aguardando o resultado deste concurso na base.";
+    if (a.res && a.res.man) st.textContent += " · ✍️ provisório: resultado digitado";
     d.appendChild(st); d.appendChild(camposDin(a)); box.appendChild(d);
   });
 }
@@ -2879,7 +2983,7 @@ function contaPremio(a, v){
 }
 async function buscarPremios(){
   if (buscandoPremio || navigator.onLine === false) return;
-  const falta = () => APOSTAS.filter(a => a.res && a.res.faixa && a.premio == null), grupos = new Map();
+  const falta = () => APOSTAS.filter(a => a.res && !a.res.man && a.res.faixa && a.premio == null), grupos = new Map();
   falta().forEach(a => { const k = a.g + a.alvo; if (!(Date.now() - (RAT_TENTOU.get(k) || 0) < 60000) || RATEIOS.has(k)) grupos.set(k, a); });
   if (!grupos.size) return;
   buscandoPremio = true; let n = 0, soma = 0;
@@ -3237,7 +3341,7 @@ function htmlRel(){
     xs.forEach(a => {
       const r = a.res, s1 = r ? new Set(r.n) : null, s2 = r && r.n2 ? new Set(r.n2) : null;
       const ap = a.n.map(v => `<span class="${((s1 && s1.has(v)) || (s2 && s2.has(v))) ? "rh" : ""}">${pad(v)}</span>`).join(" ") + (a.ex ? `<br><span class="peq">${xe(a.ex.rot)}: ${xe(a.ex.txt)}</span>` : "");
-      h += `<tr><td>${a.alvo}${a.dataAlvo ? `<br><span class="peq">${xe(a.dataAlvo)}</span>` : ""}<br><span class="peq">${origemTxt(a.origem)}${bolTxt(a)}</span><br><span class="peq">${quandoTxt(a)}</span>${a.estr ? `<br><span class="peq">${xe(a.estr)}</span>` : ""}${a.esp ? `<br><b>⭐ ${xe(a.esp)}</b>` : ""}</td><td>${ap}</td><td>${r ? r.n.map(pad).join(" ") + (r.n2 ? "<br>2º: " + r.n2.map(pad).join(" ") : "") : "aguardando"}</td><td>${r ? (r.h2 != null ? `${r.h1} / ${r.h2}` : r.h1) : "—"}</td><td>${r ? xe(r.faixa || r.obs || "sem prêmio") : "—"}</td><td>${reais(a.custo || 0)}</td><td>${a.premio != null ? reais(a.premio) : r && r.faixa ? "a anotar" : "—"}</td></tr>`;
+      h += `<tr><td>${a.alvo}${a.dataAlvo ? `<br><span class="peq">${xe(a.dataAlvo)}</span>` : ""}<br><span class="peq">${origemTxt(a.origem)}${bolTxt(a)}</span><br><span class="peq">${quandoTxt(a)}</span>${a.estr ? `<br><span class="peq">${xe(a.estr)}</span>` : ""}${a.esp ? `<br><b>⭐ ${xe(a.esp)}</b>` : ""}</td><td>${ap}</td><td>${r ? r.n.map(pad).join(" ") + (r.n2 ? "<br>2º: " + r.n2.map(pad).join(" ") : "") : "aguardando"}</td><td>${r ? (r.h2 != null ? `${r.h1} / ${r.h2}` : r.h1) : "—"}</td><td>${r ? xe(r.faixa || r.obs || "sem prêmio") + (r.man ? '<br><span class="peq">provisório: resultado digitado</span>' : "") : "—"}</td><td>${reais(a.custo || 0)}</td><td>${a.premio != null ? reais(a.premio) : r && r.faixa ? "a anotar" : "—"}</td></tr>`;
     });
     h += "</tbody></table>";
   });
@@ -3258,7 +3362,7 @@ function gerarRelXlsx(){
   r1 += `<row r="4">${cab.map((t, i) => cs(4, i + 1, t, 1)).join("")}</row>`;
   L.forEach((a, i) => {
     const r = 5 + i, x = a.res;
-    r1 += `<row r="${r}">${cs(r,1,GAMES[a.g].nome)}${cn(r,2,a.alvo)}${cs(r,3,x ? x.d : (a.dataAlvo || ""))}${cs(r,4,a.n.map(pad).join(" "))}${cs(r,5,a.ex ? a.ex.rot + ": " + a.ex.txt : "")}${cs(r,6,x ? x.n.map(pad).join(" ") : "")}${cs(r,7,x && x.n2 ? x.n2.map(pad).join(" ") : "")}${x ? cn(r,8,x.h1) : cs(r,8,"")}${x && x.h2 != null ? cn(r,9,x.h2) : cs(r,9,"")}${cs(r,10,x ? (x.faixa || x.obs || "sem prêmio") : "")}${cs(r,11,x ? "Conferida" : "Aguardando o concurso " + a.alvo)}${cs(r,12,origemTxt(a.origem) + bolTxt(a))}${cs(r,13,a.esp || "")}${cs(r,14,a.estr || "")}${cs(r,15,a.estrDet || "")}${cn(r,16,a.custo || 0,3)}${a.premio != null ? cn(r,17,a.premio,3) : cs(r,17,x && x.faixa ? "a anotar" : "")}<c r="R${r}" s="3"><f>N(Q${r})-P${r}</f><v>${cent((a.premio || 0) - (a.custo || 0))}</v></c>${cs(r,19,dhTxt(a.gerada))}${cs(r,20,dhTxt(a.criada))}</row>`;
+    r1 += `<row r="${r}">${cs(r,1,GAMES[a.g].nome)}${cn(r,2,a.alvo)}${cs(r,3,x ? x.d : (a.dataAlvo || ""))}${cs(r,4,a.n.map(pad).join(" "))}${cs(r,5,a.ex ? a.ex.rot + ": " + a.ex.txt : "")}${cs(r,6,x ? x.n.map(pad).join(" ") : "")}${cs(r,7,x && x.n2 ? x.n2.map(pad).join(" ") : "")}${x ? cn(r,8,x.h1) : cs(r,8,"")}${x && x.h2 != null ? cn(r,9,x.h2) : cs(r,9,"")}${cs(r,10,x ? (x.faixa || x.obs || "sem prêmio") : "")}${cs(r,11,x ? (x.man ? "Provisória (resultado digitado)" : "Conferida") : "Aguardando o concurso " + a.alvo)}${cs(r,12,origemTxt(a.origem) + bolTxt(a))}${cs(r,13,a.esp || "")}${cs(r,14,a.estr || "")}${cs(r,15,a.estrDet || "")}${cn(r,16,a.custo || 0,3)}${a.premio != null ? cn(r,17,a.premio,3) : cs(r,17,x && x.faixa ? "a anotar" : "")}<c r="R${r}" s="3"><f>N(Q${r})-P${r}</f><v>${cent((a.premio || 0) - (a.custo || 0))}</v></c>${cs(r,19,dhTxt(a.gerada))}${cs(r,20,dhTxt(a.criada))}</row>`;
   });
   const larg = [14,10,12,44,28,44,44,10,10,14,26,16,26,28,60,13,13,13,18,18];
   const sheet1 = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet ${NS}><sheetViews><sheetView workbookViewId="0"><pane ySplit="4" topLeftCell="A5" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols>${larg.map((w, i) => `<col min="${i+1}" max="${i+1}" width="${w}" customWidth="1"/>`).join("")}</cols><sheetData>${r1}</sheetData></worksheet>`;
